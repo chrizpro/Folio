@@ -46,6 +46,16 @@ public partial class MainWindow : Window
         };
         AngleBox.GotFocus += (_, _) => AngleBox.SelectAll();
 
+        // Status bar: zoom applies like the ribbon box; the rotation applies only on Enter (it may redraw the
+        // page), so leaving it just shows the page's angle again.
+        StatusZoomBox.GotFocus += (_, _) => StatusZoomBox.SelectAll();
+        StatusZoomBox.LostFocus += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel vm && vm.ApplyZoomEntryCommand.CanExecute(null)) vm.ApplyZoomEntryCommand.Execute(null);
+        };
+        StatusAngleBox.GotFocus += (_, _) => StatusAngleBox.SelectAll();
+        StatusAngleBox.LostFocus += (_, _) => (DataContext as MainWindowViewModel)?.RefreshRotationEntry();
+
         // Chat box: Enter sends, Shift+Enter starts a new line.
         ChatBox.AddHandler(KeyDownEvent, (_, e) =>
         {

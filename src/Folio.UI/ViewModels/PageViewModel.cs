@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Folio.Creation;
 using Folio.Documents;
 using Folio.Viewing;
 
@@ -32,6 +33,18 @@ public sealed partial class PageViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplaySizePoints))]
     private int _quarterTurns;
+
+    /// <summary>Angle Folio has already drawn into this page's content (tilts, saved turns), degrees clockwise.</summary>
+    public double BakedAngle { get; set; }
+
+    /// <summary>A single-page copy of this page from before Folio redrew it, so new angles start from the original.</summary>
+    public string? OriginPath { get; set; }
+
+    /// <summary>The angle <see cref="OriginPath"/>'s page already has.</summary>
+    public double OriginAngle { get; set; }
+
+    /// <summary>How far Folio has turned this page in all, in [0, 360).</summary>
+    public double TotalRotation => PageTilt.Normalize(BakedAngle + QuarterTurns * 90);
 
     /// <summary>One-based position in the document as currently ordered.</summary>
     [ObservableProperty] private int _displayNumber;

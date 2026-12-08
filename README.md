@@ -72,6 +72,10 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   (links and form fields on that page don't survive a tilt).
 - **Move up / down** glides the view after the moved page, so the reorder is visible even at high zoom.
 
+- The status bar's zoom and rotation can be typed into. Rotation sets the current page's angle (0–360);
+  90° steps stay lossless, other angles redraw the page from a kept original, so changing the angle again
+  (or back to 0°) never shrinks it further.
+
 ## Selecting text and reading aloud
 
 - **Select text** on a page by dragging. **Ctrl**-drag (or Ctrl-double/triple-click) adds another passage from
