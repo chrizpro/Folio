@@ -26,6 +26,15 @@ public sealed partial class MainWindowViewModel
     /// <summary>The accent as typed (#RRGGBB); applied when it's a valid colour.</summary>
     [ObservableProperty] private string _accentColor = FolioSettings.DefaultAccent;
 
+    /// <summary>Dark, Light or System.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDarkTheme), nameof(IsLightTheme), nameof(IsSystemTheme))]
+    private string _appTheme = ThemeModes.Dark;
+
+    public bool IsDarkTheme => AppTheme == ThemeModes.Dark;
+    public bool IsLightTheme => AppTheme == ThemeModes.Light;
+    public bool IsSystemTheme => AppTheme == ThemeModes.System;
+
     [ObservableProperty] private string _codexPath = "";
     [ObservableProperty] private string _assistantModel = "";
     [ObservableProperty] private bool _codexUseUserConfig;
@@ -44,6 +53,7 @@ public sealed partial class MainWindowViewModel
         _settings = _services.Settings?.Load() ?? new FolioSettings();
         _loadingSettings = true;
         AccentColor = _settings.AccentColor;
+        AppTheme = ThemeModes.Normalize(_settings.Theme);
         CodexPath = _settings.CodexPath;
         AssistantModel = _settings.CodexModel;
         CodexUseUserConfig = _settings.CodexUseUserConfig;
@@ -51,6 +61,17 @@ public sealed partial class MainWindowViewModel
         _loadingSettings = false;
         ApplyCodexSettings();
         ThemeService.ApplyAccent(_settings.AccentColor);
+        ThemeService.ApplyTheme(AppTheme);
+    }
+
+    [RelayCommand]
+    private void SetTheme(string? mode) => AppTheme = ThemeModes.Normalize(mode);
+
+    partial void OnAppThemeChanged(string value)
+    {
+        if (_loadingSettings) return;
+        ThemeService.ApplyTheme(value);
+        UpdateSettings(s => s with { Theme = value });
     }
 
     private void UpdateSettings(Func<FolioSettings, FolioSettings> change)

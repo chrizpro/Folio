@@ -129,4 +129,34 @@ public sealed class SettingsTests : IDisposable
         Assert.True(AccentColors.Parse(on).G < 0x40, "on-accent is dark");
         Assert.True(AccentColors.Parse(soft).G < 0x40, "soft fill stays dark");
     }
+
+    [Fact]
+    public void Light_shades_darken_text_and_keep_fills_pale()
+    {
+        var light = AccentColors.ShadesFor("#29D3EB", light: true);
+        var dark = AccentColors.ShadesFor("#29D3EB", light: false);
+        Assert.True(AccentColors.Parse(light.Soft).R > 0xC0, "light soft fill is pale");
+        Assert.True(AccentColors.Parse(dark.Soft).R < 0x40, "dark soft fill is dark");
+        Assert.True(AccentColors.Parse(light.Text).G < 0x80, "light-theme text is dark enough to read on white");
+        Assert.True(AccentColors.Parse(dark.Text).G > 0xD3, "dark-theme text is lighter than the accent");
+        Assert.Equal("#29D3EB", dark.Ink);
+        Assert.NotEqual("#29D3EB", light.Ink);
+    }
+
+    [Theory]
+    [InlineData("light", "Light")]
+    [InlineData("System", "System")]
+    [InlineData("dark", "Dark")]
+    [InlineData(null, "Dark")]
+    [InlineData("purple", "Dark")]
+    public void Theme_modes_normalize(string? text, string expected) => Assert.Equal(expected, ThemeModes.Normalize(text));
+
+    [Fact]
+    public void Theme_is_saved_and_defaults_to_dark()
+    {
+        var store = new SettingsStore(Path.Combine(_dir, "theme.json"));
+        Assert.Equal("Dark", store.Load().Theme);
+        store.Save(new FolioSettings { Theme = "Light" });
+        Assert.Equal("Light", store.Load().Theme);
+    }
 }

@@ -28,7 +28,7 @@
     </Style>
     <Style Selector="^:pressed">
       <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource FolioAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
     </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.35" />
@@ -58,7 +58,7 @@
     </Style>
     <Style Selector="^:checked">
       <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource FolioAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
     </Style>
   </ControlTheme>
 
@@ -85,7 +85,7 @@
     </Style>
     <Style Selector="^:checked">
       <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
-      <Setter Property="Foreground" Value="{DynamicResource FolioAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
     </Style>
   </ControlTheme>
 
@@ -107,7 +107,7 @@
       <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
     </Style>
     <Style Selector="^:checked">
-      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="{DynamicResource FolioTextStrongBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="^:checked /template/ Border#PART_Border">

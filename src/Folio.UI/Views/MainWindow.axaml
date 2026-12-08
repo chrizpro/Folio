@@ -55,7 +55,16 @@
               <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard">
                 <ScrollViewer MaxHeight="640" Width="340">
                   <StackPanel Spacing="10" Margin="6">
-                    <TextBlock Classes="panelTitle" Text="Theme colour" />
+                    <TextBlock Classes="panelTitle" Text="Appearance" />
+                    <Grid ColumnDefinitions="*,6,*,6,*">
+                      <Button Grid.Column="0" Classes="themeChoice" Classes.selected="{Binding IsDarkTheme}" Content="Dark"
+                              Command="{Binding SetThemeCommand}" CommandParameter="Dark" />
+                      <Button Grid.Column="2" Classes="themeChoice" Classes.selected="{Binding IsLightTheme}" Content="Light"
+                              Command="{Binding SetThemeCommand}" CommandParameter="Light" />
+                      <Button Grid.Column="4" Classes="themeChoice" Classes.selected="{Binding IsSystemTheme}" Content="Match Windows"
+                              Command="{Binding SetThemeCommand}" CommandParameter="System" />
+                    </Grid>
+                    <TextBlock Classes="caption" Text="Accent colour" Margin="0,4,0,0" />
                     <ItemsControl ItemsSource="{Binding AccentSwatches}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -567,7 +576,7 @@
           <!-- Reading bar -->
           <Border Classes="readingBar" IsVisible="{Binding IsReading}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18">
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <Path Data="{StaticResource Icon.Speaker}" Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioAccentBrush}" />
+              <Path Data="{StaticResource Icon.Speaker}" Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioAccentInkBrush}" />
               <TextBlock Text="{Binding ReadingStatus}" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis" />
               <Button Content="{Binding PauseLabel}" Padding="12,4" Command="{Binding PauseReadingCommand}" />
               <Button Content="Stop" Padding="12,4" Command="{Binding StopReadingCommand}" />

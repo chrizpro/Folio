@@ -154,6 +154,20 @@ public sealed class ScreenshotTests
         var tree = window.FindControl<Avalonia.Controls.TreeView>("OutlineTree")!;
         foreach (var node in vm.ActiveDocument!.Outline.Skip(1).Take(2)) tree.SelectedItems.Add(node);
         await Shot("12-view-outline-picks.png");
+
+        // The light theme, with the assistant and a selection showing.
+        vm.SetThemeCommand.Execute("Light");
+        vm.IsHomeTab = true;
+        vm.IsPagesPanel = true;
+        vm.IsAssistantOpen = true;
+        d.GoToPage(25);
+        (x, y) = At(p1 + 2);
+        d.SelectUnitAt(25, x, y, paragraph: true, add: false);
+        await Shot("13-light.png");
+        window.FindControl<Avalonia.Controls.Button>("SettingsButton")!.Flyout!.ShowAt(window.FindControl<Avalonia.Controls.Button>("SettingsButton")!);
+        await Shot("14-light-settings.png");
+        window.FindControl<Avalonia.Controls.Button>("SettingsButton")!.Flyout!.Hide();
+        Services.ThemeService.ApplyTheme("Dark");
         window.Close();
     }
 }

@@ -32,7 +32,7 @@
     <Setter Property="CornerRadius" Value="6" />
   </Style>
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#5FE0F1" />
+    <Setter Property="Background" Value="{DynamicResource FolioAccentHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource FolioOnAccentBrush}" />
   </Style>
 
@@ -61,7 +61,7 @@
     <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
   </Style>
   <Style Selector="ListBox.flat ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#283844" />
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
   </Style>
   <Style Selector="TreeView.flat TreeViewItem:selected /template/ Border#PART_LayoutRoot">
@@ -75,10 +75,10 @@
     <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
   </Style>
   <Style Selector="ListBox.thumbs ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#283844" />
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftHoverBrush}" />
   </Style>
   <Style Selector="ListBox.thumbs ListBoxItem:selected TextBlock.pageNumber">
-    <Setter Property="Foreground" Value="{DynamicResource FolioAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="ListBox.thumbs ListBoxItem:selected Border.thumbFrame">
@@ -154,7 +154,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="14,8" />
-    <Setter Property="BoxShadow" Value="0 8 24 0 #80000000" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #40000000" />
   </Style>
 
   <!-- Assistant chat -->
@@ -184,6 +184,28 @@
     <Setter Property="Margin" Value="0,0,6,6" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <!-- Dark / Light / Match Windows picker. -->
+  <Style Selector="Button.themeChoice">
+    <Setter Property="Padding" Value="0,6" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderStrongBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.themeChoice.selected">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentTextBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.themeChoice.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentTextBrush}" />
   </Style>
   <Style Selector="TextBlock.ribbonLabel">
     <Setter Property="FontSize" Value="11.5" />

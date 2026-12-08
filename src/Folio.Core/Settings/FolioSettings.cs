@@ -20,6 +20,9 @@ public sealed record FolioSettings
     /// <summary>Use ~/.codex/config.toml (models, MCP servers) instead of skipping it.</summary>
     public bool CodexUseUserConfig { get; init; }
 
+    /// <summary>Dark, Light, or System (follow Windows).</summary>
+    public string Theme { get; init; } = ThemeModes.Dark;
+
     /// <summary>Read-aloud voice name; blank for the system default.</summary>
     public string Voice { get; init; } = "";
 
@@ -31,6 +34,17 @@ public sealed record FolioSettings
         ("Teal", DefaultAccent), ("Blue", "#4F8DFF"), ("Violet", "#A78BFA"), ("Green", "#34D399"),
         ("Amber", "#F5A524"), ("Rose", "#FB7185"), ("Slate", "#94A3B8"),
     ];
+}
+
+/// <summary>The app theme choices.</summary>
+public static class ThemeModes
+{
+    public const string Dark = "Dark", Light = "Light", System = "System";
+
+    public static string Normalize(string? mode) =>
+        string.Equals(mode, Light, StringComparison.OrdinalIgnoreCase) ? Light
+        : string.Equals(mode, System, StringComparison.OrdinalIgnoreCase) ? System
+        : Dark;
 }
 
 /// <summary>Loads and saves <see cref="FolioSettings"/> at a path (normally %APPDATA%\Folio\settings.json).</summary>
@@ -103,6 +117,29 @@ public static class AccentColors
         ((byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
 
     /// <summary>The shades the theme uses: soft fill (on dark panels), light text, dark text for on-accent.</summary>
+    /// <summary>Every accent shade one theme variant needs.</summary>
+    public sealed record AccentShades(string Accent, string Soft, string SoftHover, string Hover, string Text, string Ink, string OnAccent);
+
+    /// <summary>
+    /// Shades for the light or dark theme: soft fills tinted toward the panel colour, text and icon ("ink")
+    /// shades pushed toward white on dark and toward black on light so they stay readable.
+    /// </summary>
+    public static AccentShades ShadesFor(string hex, bool light)
+    {
+        var a = Parse(hex);
+        (byte, byte, byte) white = (255, 255, 255), black = (0, 0, 0);
+        var on = Hex(Mix(a, black, 0.85));
+        if (light)
+        {
+            var panel = ((byte)0xF8, (byte)0xF9, (byte)0xFB);
+            return new(Hex(a), Hex(Mix(panel, a, 0.14)), Hex(Mix(panel, a, 0.22)), Hex(Mix(a, black, 0.12)),
+                Hex(Mix(a, black, 0.55)), Hex(Mix(a, black, 0.35)), on);
+        }
+        var dark = ((byte)0x14, (byte)0x16, (byte)0x1A);
+        return new(Hex(a), Hex(Mix(dark, a, 0.16)), Hex(Mix(dark, a, 0.24)), Hex(Mix(a, white, 0.30)),
+            Hex(Mix(a, white, 0.55)), Hex(a), on);
+    }
+
     public static (string Accent, string Soft, string Text, string OnAccent) Shades(string hex)
     {
         var accent = Parse(hex);

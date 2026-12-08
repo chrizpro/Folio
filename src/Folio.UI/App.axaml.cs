@@ -46,7 +46,11 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // A splash shows at once; the main window follows once the PDF engine has loaded.
+            // Theme first so the splash already matches; then a splash shows at once and the main window
+            // follows once the PDF engine has loaded.
+            var saved = new Settings.SettingsStore(Settings.SettingsStore.DefaultPath).Load();
+            ThemeService.ApplyTheme(saved.Theme);
+            ThemeService.ApplyAccent(saved.AccentColor);
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
             splash.Show();

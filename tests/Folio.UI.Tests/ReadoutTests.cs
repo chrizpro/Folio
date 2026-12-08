@@ -227,6 +227,33 @@ public sealed class ReadoutTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Light_theme_switches_the_palette_and_is_saved()
+    {
+        try
+        {
+            _vm.SetThemeCommand.Execute("Light");
+            await Settle();
+            Assert.True(_vm.IsLightTheme);
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Light, _window.ActualThemeVariant);
+            Assert.True(Avalonia.Controls.ResourceNodeExtensions.TryFindResource(_window, "FolioWindowBrush", _window.ActualThemeVariant, out var brush));
+            Assert.Equal(Avalonia.Media.Color.Parse("#F4F5F7"), ((Avalonia.Media.ISolidColorBrush)brush!).Color);
+            Assert.True(Avalonia.Controls.ResourceNodeExtensions.TryFindResource(_window, "FolioAccentSoftBrush", _window.ActualThemeVariant, out var soft));
+            Assert.True(((Avalonia.Media.ISolidColorBrush)soft!).Color.R > 0xC0);
+            Assert.Equal("Light", _settings.Load().Theme);
+
+            _vm.SetThemeCommand.Execute("Dark");
+            await Settle();
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, _window.ActualThemeVariant);
+            Assert.True(Avalonia.Controls.ResourceNodeExtensions.TryFindResource(_window, "FolioAccentSoftBrush", _window.ActualThemeVariant, out soft));
+            Assert.True(((Avalonia.Media.ISolidColorBrush)soft!).Color.R < 0x40);
+        }
+        finally
+        {
+            Services.ThemeService.ApplyTheme("Dark");
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Settings_are_saved_as_they_change()
     {
         _vm.SetAccentCommand.Execute("#4F8DFF");

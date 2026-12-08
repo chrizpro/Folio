@@ -17,6 +17,8 @@
       <FluentTheme.Palettes>
         <ColorPaletteResources x:Key="Dark" Accent="#29D3EB" RegionColor="#14161A" AltHigh="#0F1114"
                                BaseHigh="#E4E7EB" ChromeMediumLow="#1C1F25" ChromeMedium="#22262D" />
+        <ColorPaletteResources x:Key="Light" Accent="#29D3EB" RegionColor="#F8F9FB" AltHigh="#FFFFFF"
+                               BaseHigh="#1B1F24" ChromeMediumLow="#FFFFFF" ChromeMedium="#E2E6EB" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Folio.UI/Themes/Styles.axaml" />

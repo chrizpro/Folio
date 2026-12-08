@@ -82,11 +82,12 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   being read is highlighted and kept in view; Pause/Stop are on the floating bar (Esc stops).
 - Speech uses the Windows voices installed on the PC (SAPI): offline, no AI. Pick the voice and speed in
   settings (gear in the title bar) or on the View tab.
+In the **Outline** panel, Ctrl- or Shift-click chapters or sections, then **Read aloud** to hear just the pages they cover.
 
 ## Settings
 
 The gear in the title bar holds Folio's few settings, saved to `%APPDATA%\Folio\settings.json`:
-theme colour (presets or any #RRGGBB), read-aloud voice and speed, and the Codex CLI setup (path to
+appearance (Dark, Light or Match Windows), accent colour (presets or any #RRGGBB), read-aloud voice and speed, and the Codex CLI setup (path to
 codex.exe, model, whether to use your own Codex config, **Sign in…** which runs `codex login`, and **Test**).
 
 ## Assistant (Ctrl+J)
