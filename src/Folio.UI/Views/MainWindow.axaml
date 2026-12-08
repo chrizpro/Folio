@@ -83,7 +83,7 @@
                     <DockPanel IsVisible="{Binding CanSpeak}">
                       <TextBlock Classes="caption" Text="Speed" Width="52" VerticalAlignment="Center" />
                       <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding SpeechRate}" Width="22" TextAlignment="Right" VerticalAlignment="Center" />
-                      <Slider Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}" />
+                      <Slider Classes="folio" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}" VerticalAlignment="Center" />
                     </DockPanel>
                     <TextBlock Classes="caption" TextWrapping="Wrap"
                                Text="Voices run on this PC, offline. Add more in Windows Settings → Time &amp; language → Speech." />
@@ -349,8 +349,9 @@
               <TextBlock Classes="caption" Text="Voice and speed" />
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <ComboBox Classes="compact" Width="190" ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" />
-                <Slider Width="110" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}"
+                <Slider Classes="folio" Width="110" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}"
                         VerticalAlignment="Center" ToolTip.Tip="Speed" />
+                <TextBlock Classes="caption" Text="{Binding SpeechRate}" Width="20" VerticalAlignment="Center" />
               </StackPanel>
             </StackPanel>
           </StackPanel>
@@ -431,8 +432,11 @@
           <!-- Outline -->
           <DockPanel IsVisible="{Binding IsOutlinePanel}">
             <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="Outline" Margin="14,12,14,6" />
+            <TextBlock DockPanel.Dock="Bottom" Classes="caption" Margin="14,6,14,10" TextWrapping="Wrap"
+                       IsVisible="{Binding ActiveDocument.HasOutline, FallbackValue=False}"
+                       Text="Ctrl- or Shift-click sections, then Read aloud to hear just those pages." />
             <Panel>
-              <TreeView x:Name="OutlineTree" Classes="flat" ItemsSource="{Binding ActiveDocument.Outline}">
+              <TreeView x:Name="OutlineTree" Classes="flat" SelectionMode="Multiple" ItemsSource="{Binding ActiveDocument.Outline}">
                 <TreeView.ItemTemplate>
                   <TreeDataTemplate x:DataType="vm:OutlineNodeViewModel" ItemsSource="{Binding Children}">
                     <DockPanel>

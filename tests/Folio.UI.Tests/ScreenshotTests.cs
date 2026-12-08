@@ -119,7 +119,6 @@ public sealed class ScreenshotTests
         var d = vm.ActiveDocument!;
         d.SetZoom(1.0);
         d.GoToPage(25);
-        await Shot("tmp.png");
         var layout = d.LayoutFor(25);
         (double, double) At(int i) => (layout.Boxes[i].X + 1, layout.Boxes[i].Y + 2);
         var p1 = layout.Text.IndexOf("A pip is", StringComparison.Ordinal);
@@ -147,6 +146,14 @@ public sealed class ScreenshotTests
         vm.ZoomEntry = "60%";
         vm.ApplyZoomEntryCommand.Execute(null);
         await Shot("11-organize-angle.png");
+
+        // View tab (voice and speed slider) with outline sections picked for reading.
+        vm.IsViewTab = true;
+        vm.SpeechRate = 3;
+        vm.IsOutlinePanel = true;
+        var tree = window.FindControl<Avalonia.Controls.TreeView>("OutlineTree")!;
+        foreach (var node in vm.ActiveDocument!.Outline.Skip(1).Take(2)) tree.SelectedItems.Add(node);
+        await Shot("12-view-outline-picks.png");
         window.Close();
     }
 }

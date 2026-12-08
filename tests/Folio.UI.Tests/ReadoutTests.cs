@@ -131,6 +131,31 @@ public sealed class ReadoutTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Outline_sections_picked_in_the_outline_panel_are_read()
+    {
+        var d = await OpenAsync("Intro text.", "Chapter one text.", "More of one.", "Chapter two text.", "Appendix text.");
+        var one = new Documents.OutlineItem("One", 1, []);
+        var two = new Documents.OutlineItem("Two", 3, []);
+        d.Outline.Add(new OutlineNodeViewModel(new Documents.OutlineItem("Intro", 0, [])));
+        d.Outline.Add(new OutlineNodeViewModel(one));
+        d.Outline.Add(new OutlineNodeViewModel(two));
+        d.Outline.Add(new OutlineNodeViewModel(new Documents.OutlineItem("Appendix", 4, [])));
+        _vm.IsOutlinePanel = true;
+        await Settle();
+
+        d.SetOutlinePicks([d.Outline[2], d.Outline[1]]);   // Ctrl-clicked Two, then One
+        await _vm.ReadAloudCommand.ExecuteAsync(null);
+        Assert.Equal(["Chapter two text.", "Chapter one text.", "More of one."], _speech.Spoken);
+        Assert.Contains("2 outline sections", _vm.StatusMessage);
+
+        // With the outline panel closed, picks don't apply and reading runs from the current page.
+        _speech.Spoken.Clear();
+        _vm.IsPagesPanel = true;
+        d.SetOutlinePicks([d.Outline[2]]);
+        Assert.DoesNotContain("Two", _vm.PlanReading(d).What);
+    }
+
+    [AvaloniaFact]
     public async Task Selection_is_read_in_the_order_it_was_made()
     {
         var d = await OpenAsync("Page one text.", "Page two text.");

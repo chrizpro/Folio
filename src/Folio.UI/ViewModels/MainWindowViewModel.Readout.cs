@@ -64,6 +64,11 @@ public sealed partial class MainWindowViewModel
             var passages = d.SelectedPassages().Count;
             what = passages == 1 ? "the selected text" : $"{passages} selected passages";
         }
+        else if (IsOutlinePanel && d.OutlinePickPositions() is { Count: > 0 } sections)
+        {
+            foreach (var p in sections) AddPieces(d, p, 0, int.MaxValue, pieces);
+            what = d.OutlinePicks.Count == 1 ? $"“{d.OutlinePicks[0].Title}”" : $"{d.OutlinePicks.Count} outline sections";
+        }
         else if (d.SelectedPages.Count > 1)
         {
             var positions = d.TargetPositions();

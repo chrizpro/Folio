@@ -4,6 +4,8 @@ namespace Folio.ViewModels;
 
 public sealed class OutlineNodeViewModel(OutlineItem item)
 {
+    public OutlineItem Item { get; } = item;
+
     public string Title { get; } = string.IsNullOrWhiteSpace(item.Title) ? "(untitled)" : item.Title;
 
     /// <summary>Target page in the file on disk, or -1.</summary>

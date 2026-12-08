@@ -227,4 +227,63 @@
   <Style Selector="TextBlock.sigStatus.bad">
     <Setter Property="Foreground" Value="{DynamicResource FolioDangerBrush}" />
   </Style>
+
+  <!-- Slim Folio slider: thin track, accent fill, round thumb, centred in a 20px row. -->
+  <Style Selector="Slider.folio">
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent">
+          <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Margin="7,0"
+                  Background="{DynamicResource FolioBorderStrongBrush}" />
+          <Track Name="PART_Track" Orientation="Horizontal"
+                 Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_DecreaseButton" Classes="sliderFill" Focusable="False" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_IncreaseButton" Classes="sliderRest" Focusable="False" />
+            </Track.IncreaseButton>
+            <Thumb Name="SliderThumb" Classes="sliderThumb" Width="14" Height="14" />
+          </Track>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Slider.folio RepeatButton.sliderFill">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent">
+          <Border Height="4" CornerRadius="2,0,0,2" VerticalAlignment="Center" Margin="7,0,0,0"
+                  Background="{DynamicResource FolioAccentBrush}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Slider.folio RepeatButton.sliderRest">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Slider.folio Thumb.sliderThumb">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="knob" CornerRadius="7" BorderThickness="2"
+                Background="{DynamicResource FolioWindowBrush}" BorderBrush="{DynamicResource FolioAccentBrush}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Slider.folio:pointerover Thumb.sliderThumb /template/ Border#knob">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentBrush}" />
+  </Style>
+  <Style Selector="Slider.folio:focus-visible Thumb.sliderThumb /template/ Border#knob">
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioTextBrush}" />
+  </Style>
 </Styles>

@@ -402,7 +402,9 @@ public partial class MainWindow : Window
 
     private void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (OutlineTree.SelectedItem is OutlineNodeViewModel { SourcePageIndex: >= 0 } node)
+        _document?.SetOutlinePicks(OutlineTree.SelectedItems.OfType<OutlineNodeViewModel>());
+        // Go to the entry just clicked (with Ctrl/Shift several stay picked for Read aloud).
+        if (e.AddedItems.OfType<OutlineNodeViewModel>().LastOrDefault() is { SourcePageIndex: >= 0 } node)
             _document?.GoToSourcePage(node.SourcePageIndex);
     }
 

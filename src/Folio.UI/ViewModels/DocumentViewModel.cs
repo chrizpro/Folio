@@ -151,6 +151,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         for (var i = 0; i < _pdf.PageCount; i++) Pages.Add(new PageViewModel(this, i, _pdf.GetPageSize(i)));
 
         Outline.Clear();
+        _outlinePicks = [];
         foreach (var item in _pdf.GetOutline()) Outline.Add(new OutlineNodeViewModel(item));
 
         Info = _pdf.GetInfo();
@@ -733,6 +734,32 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         SelectedPages = pages.ToList();
         UpdatePageRows();
+    }
+
+    private List<OutlineNodeViewModel> _outlinePicks = [];
+
+    /// <summary>Outline entries picked in the Outline panel (Ctrl/Shift-click), in the order picked.</summary>
+    public IReadOnlyList<OutlineNodeViewModel> OutlinePicks => _outlinePicks;
+
+    public void SetOutlinePicks(IEnumerable<OutlineNodeViewModel> picks) =>
+        _outlinePicks = picks.Where(p => p.SourcePageIndex >= 0).Distinct().ToList();
+
+    /// <summary>The pages each picked outline entry covers, in the order picked, each page once.</summary>
+    public IReadOnlyList<int> OutlinePickPositions()
+    {
+        var roots = Outline.Select(n => n.Item).ToList();
+        var positions = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (var pick in _outlinePicks)
+        {
+            if (OutlineSections.Range(roots, pick.Item, SourcePageCount) is not var (start, end)) continue;
+            for (var p = 0; p < Pages.Count; p++)
+            {
+                var source = Pages[p].SourceIndex;
+                if (source >= start && source < end && seen.Add(p)) positions.Add(p);
+            }
+        }
+        return positions;
     }
 
     /// <summary>Positions the organize commands act on: the selection, or else the current page.</summary>
