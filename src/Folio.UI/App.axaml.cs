@@ -16,7 +16,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            var viewModel = new MainWindowViewModel(FolioServices.CreateDefault(), new DialogService(() => window));
+            var viewModel = new MainWindowViewModel(
+                FolioServices.CreateDefault() with { Settings = new Settings.SettingsStore(Settings.SettingsStore.DefaultPath) },
+                new DialogService(() => window));
             window.DataContext = viewModel;
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => viewModel.Dispose();

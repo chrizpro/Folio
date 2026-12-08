@@ -27,10 +27,6 @@ public sealed partial class MainWindowViewModel
 
     [ObservableProperty] private string _assistantStatus = "";
 
-    /// <summary>Model passed to Codex (-m); blank uses Codex's default.</summary>
-    [ObservableProperty] private string _assistantModel = "";
-
-    [ObservableProperty] private bool _isAssistantSettingsOpen;
 
     public bool IsAssistantIdle => !IsAsking;
     public bool HasChat => ChatMessages.Count > 0;
@@ -39,16 +35,8 @@ public sealed partial class MainWindowViewModel
     /// <summary>Raised after a message is added or grows, so the view can scroll to the end.</summary>
     public event Action? ChatChanged;
 
-    partial void OnAssistantModelChanged(string value)
-    {
-        if (_services.Assistant is CodexCliAssistant codex) codex.Model = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
     [RelayCommand]
     private void ToggleAssistant() => IsAssistantOpen = !IsAssistantOpen;
-
-    [RelayCommand]
-    private void ToggleAssistantSettings() => IsAssistantSettingsOpen = !IsAssistantSettingsOpen;
 
     /// <summary>The view should put the cursor in the chat box.</summary>
     public event Action? ChatFocusRequested;

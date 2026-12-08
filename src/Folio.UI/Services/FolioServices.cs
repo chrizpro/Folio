@@ -16,9 +16,13 @@ public sealed record FolioServices(
     IPdfComposer Composer,
     IPdfSigner Signer,
     ICertificateStore Certificates,
-    IAssistantBackend Assistant)
+    IAssistantBackend Assistant,
+    Speech.ISpeechEngine Speech)
 {
+    /// <summary>Where preferences are kept; null keeps them in memory only (tests).</summary>
+    public Settings.SettingsStore? Settings { get; init; }
+
     public static FolioServices CreateDefault() => new(
         new PdfiumEngine(), new PdfSharpWriter(), new PdfSharpComposer(), new PdfSharpSigner(), new SystemCertificateStore(),
-        new CodexCliAssistant());
+        new CodexCliAssistant(), SapiSpeechEngine.CreateForPlatform());
 }

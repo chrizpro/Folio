@@ -28,10 +28,23 @@ public sealed class PageView : Control
 
     private static readonly IBrush Paper = Brushes.White;
     private static readonly IBrush MatchBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xD8, 0x4D));
-    private static readonly IBrush ActiveMatchBrush = new SolidColorBrush(Color.FromArgb(0x88, 0x29, 0xD3, 0xEB));
-    private static readonly IPen ActiveMatchPen = new Pen(new SolidColorBrush(Color.FromRgb(0x13, 0x9A, 0xAD)), 1.5);
-    private static readonly IBrush PlacementBrush = new SolidColorBrush(Color.FromArgb(0x2A, 0x29, 0xD3, 0xEB));
-    private static readonly IPen PlacementPen = new Pen(new SolidColorBrush(Color.FromRgb(0x13, 0x9A, 0xAD)), 1.5, new DashStyle([4, 3], 0));
+    private static IBrush ActiveMatchBrush = null!;
+    private static IPen ActiveMatchPen = null!;
+    private static IBrush PlacementBrush = null!;
+    private static IPen PlacementPen = null!;
+    private static IBrush SelectionBrush = null!;
+    private static readonly IBrush ReadingBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xD8, 0x4D));
+
+    /// <summary>Recolours what pages draw in the accent colour (active match, signature box, text selection).</summary>
+    public static void SetAccent(Color accent)
+    {
+        var dark = Color.FromRgb((byte)(accent.R * 0.65), (byte)(accent.G * 0.65), (byte)(accent.B * 0.65));
+        ActiveMatchBrush = new SolidColorBrush(Color.FromArgb(0x88, accent.R, accent.G, accent.B));
+        ActiveMatchPen = new Pen(new SolidColorBrush(dark), 1.5);
+        PlacementBrush = new SolidColorBrush(Color.FromArgb(0x2A, accent.R, accent.G, accent.B));
+        PlacementPen = new Pen(new SolidColorBrush(dark), 1.5, new DashStyle([4, 3], 0));
+        SelectionBrush = new SolidColorBrush(Color.FromArgb(0x55, accent.R, accent.G, accent.B));
+    }
 
     private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(70) };
     private PageViewModel? _subscribed;
@@ -43,6 +56,7 @@ public sealed class PageView : Control
     static PageView()
     {
         ClipToBoundsProperty.OverrideDefaultValue<PageView>(true);
+        SetAccent(Color.FromRgb(0x29, 0xD3, 0xEB));
     }
 
     public PageView()
@@ -118,6 +132,8 @@ public sealed class PageView : Control
             case nameof(PageViewModel.Highlights):
             case nameof(PageViewModel.ActiveHighlight):
             case nameof(PageViewModel.PlacementRect):
+            case nameof(PageViewModel.SelectionRects):
+            case nameof(PageViewModel.ReadingRects):
                 InvalidateVisual();
                 break;
         }
@@ -236,6 +252,10 @@ public sealed class PageView : Control
         var sy = bounds.Height / points.Height;
         if (page.PlacementRect is { } box)
             context.DrawRectangle(PlacementBrush, PlacementPen, new Rect(box.X * sx, box.Y * sy, box.Width * sx, box.Height * sy));
+        foreach (var r in page.SelectionRects)
+            context.FillRectangle(SelectionBrush, new Rect(r.X * sx, r.Y * sy, r.Width * sx, r.Height * sy).Inflate(new Thickness(0.5, 1)));
+        foreach (var r in page.ReadingRects)
+            context.FillRectangle(ReadingBrush, new Rect(r.X * sx, r.Y * sy, r.Width * sx, r.Height * sy).Inflate(new Thickness(0.5, 1)));
         for (var i = 0; i < page.Highlights.Count; i++)
         {
             var r = page.Highlights[i];

@@ -19,6 +19,13 @@ public sealed class CodexCliAssistant : IAssistantBackend
 
     public bool UseUserConfig { get; set; }
 
+    /// <summary>A specific codex executable; null/empty finds one.</summary>
+    public string? ExecutablePath { get; set; }
+
+    /// <summary>The executable that will run: <see cref="ExecutablePath"/> if it exists, else a found one.</summary>
+    public string? ResolveExecutable() =>
+        !string.IsNullOrWhiteSpace(ExecutablePath) && File.Exists(ExecutablePath.Trim('"')) ? ExecutablePath.Trim('"') : FindExecutable();
+
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(4);
 
     /// <summary>codex.exe on PATH, or where the Windows installer puts it; null if not found.</summary>
@@ -60,7 +67,7 @@ public sealed class CodexCliAssistant : IAssistantBackend
 
     public async Task<string> AskAsync(string prompt, IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        var exe = FindExecutable() ?? throw new AssistantException(
+        var exe = ResolveExecutable() ?? throw new AssistantException(
             "Codex CLI isn't installed (or isn't on PATH). Install it from https://developers.openai.com/codex/cli, run \"codex login\" once, then try again.");
 
         var scratch = Path.Combine(Path.GetTempPath(), "Folio", "assistant");

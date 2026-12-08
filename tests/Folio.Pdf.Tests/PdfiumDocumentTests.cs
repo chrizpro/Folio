@@ -145,3 +145,24 @@ public sealed class PageTextTests : IDisposable
         Assert.Equal("Second", doc.GetPageText(1));
     }
 }
+
+public sealed class TextLayoutTests : IDisposable
+{
+    private readonly TempDir _dir = new();
+    public void Dispose() => _dir.Dispose();
+
+    [Fact]
+    public void Characters_come_with_boxes_where_they_are_drawn()
+    {
+        using var doc = new Folio.Pdf.Pdfium.PdfiumEngine().Open(MiniPdf.Write(_dir.File("t.pdf"), "Hello there"));
+        var layout = doc.GetTextLayout(0);
+        Assert.Equal("Hello there", layout.Text);
+        // MiniPdf draws 24pt text with its baseline 100pt below the top, from x = 72.
+        var h = layout.Boxes[0];
+        Assert.InRange(h.X, 70, 76);
+        Assert.InRange(h.Y, 75, 100);
+        Assert.Equal(0, layout.CharAt(h.X + 1, h.Y + 1, nearest: false));
+        var line = Assert.Single(layout.RectsFor(0, layout.Length));
+        Assert.True(line.Width > 100);
+    }
+}

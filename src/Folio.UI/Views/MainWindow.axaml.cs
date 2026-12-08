@@ -54,6 +54,24 @@ public partial class MainWindow : Window
             if (vm.AskAssistantCommand.CanExecute(null)) vm.AskAssistantCommand.Execute(null);
         }, RoutingStrategies.Tunnel);
 
+        TitleBar.PointerPressed += OnTitleBarPressed;
+        PageList.Cursor = new Cursor(StandardCursorType.Ibeam);
+        // Ctrl+C copies selected page text unless a text box has the focus (it copies its own text).
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control && FocusManager?.GetFocusedElement() is not TextBox
+                && _viewModel?.SelectedTextForCopy() is { Length: > 0 })
+            {
+                CopySelection();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && _viewModel is { IsReading: true })
+            {
+                _viewModel.StopReadingCommand.Execute(null);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+
         ThumbList.SelectionChanged += OnThumbSelectionChanged;
         OutlineTree.SelectionChanged += OnOutlineSelectionChanged;
 
@@ -92,7 +110,7 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainWindowViewModel.ActiveDocument)) AttachDocument(_viewModel?.ActiveDocument);
         if (e.PropertyName == nameof(MainWindowViewModel.IsPlacingSignature))
-            PageList.Cursor = _viewModel?.IsPlacingSignature == true ? new Cursor(StandardCursorType.Cross) : null;
+            PageList.Cursor = _viewModel?.IsPlacingSignature == true ? new Cursor(StandardCursorType.Cross) : new Cursor(StandardCursorType.Ibeam);
     }
 
     // ---- Signature placement -------------------------------------------------------------------------------
@@ -109,7 +127,12 @@ public partial class MainWindow : Window
 
     private void OnPagePointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_viewModel is not { IsPlacingSignature: true } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (_viewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (!_viewModel.IsPlacingSignature)
+        {
+            BeginSelecting(e);
+            return;
+        }
         if (PageViewAt(e.Source) is not { } view) return;
         _placingOn = view;
         _placeStart = e.GetPosition(view);
@@ -120,6 +143,11 @@ public partial class MainWindow : Window
 
     private void OnPagePointerMoved(object? sender, PointerEventArgs e)
     {
+        if (_selecting)
+        {
+            ContinueSelecting(e);
+            return;
+        }
         if (_placingOn is null) return;
         UpdatePlacement(e.GetPosition(_placingOn));
         e.Handled = true;
@@ -127,6 +155,12 @@ public partial class MainWindow : Window
 
     private async void OnPagePointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_selecting)
+        {
+            _selecting = false;
+            e.Pointer.Capture(null);
+            return;
+        }
         if (_placingOn is not { Page: { } page } view || _viewModel is null) return;
         var box = PlacementBox(view, e.GetPosition(view));
         _placingOn = null;
@@ -155,6 +189,94 @@ public partial class MainWindow : Window
         var (x0, y0) = ToPoints(view, _placeStart);
         var (x1, y1) = ToPoints(view, end);
         return MainWindowViewModel.PlacementBox(view.Page!.DisplaySizePoints, x0, y0, x1, y1);
+    }
+
+    // ---- Text selection ----------------------------------------------------------------------------------------
+
+    private bool _selecting;
+
+    /// <summary>
+    /// Click and drag selects text; Ctrl adds another passage (from any page); Shift extends the latest one;
+    /// double-click selects a word and triple-click a paragraph.
+    /// </summary>
+    private void BeginSelecting(PointerPressedEventArgs e)
+    {
+        if (_document is null || PageViewAt(e.Source) is not { Page: { } page } view) return;
+        var position = _document.Pages.IndexOf(page);
+        if (position < 0) return;
+        var (x, y) = ToPoints(view, e.GetPosition(view));
+        var add = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var extend = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        if (e.ClickCount >= 2)
+        {
+            _document.SelectUnitAt(position, x, y, paragraph: e.ClickCount >= 3, add);
+            e.Handled = true;
+            return;
+        }
+        _selecting = _document.BeginTextSelection(position, x, y, add, extend);
+        if (_selecting)
+        {
+            e.Pointer.Capture(PageList);
+            e.Handled = true;
+        }
+    }
+
+    private void ContinueSelecting(PointerEventArgs e)
+    {
+        if (_document is null) return;
+        // The page under the pointer (the capture means e.Source is the list, so hit-test).
+        var point = e.GetPosition(PageList);
+        var view = PageList.GetVisualDescendants().OfType<PageView>()
+            .FirstOrDefault(v => !v.IsThumbnail && v.Page is not null &&
+                                 new Rect(v.TranslatePoint(new Point(0, 0), PageList) ?? default, v.Bounds.Size).Contains(point));
+        view ??= PageList.GetVisualDescendants().OfType<PageView>()
+            .Where(v => !v.IsThumbnail && v.Page is not null)
+            .MinBy(v => Math.Abs((v.TranslatePoint(new Point(0, v.Bounds.Height / 2), PageList)?.Y ?? 0) - point.Y));
+        if (view?.Page is null) return;
+        var position = _document.Pages.IndexOf(view.Page);
+        var (x, y) = ToPoints(view, e.GetPosition(view));
+        _document.ExtendTextSelection(position, x, y);
+        e.Handled = true;
+    }
+
+    private async void CopySelection()
+    {
+        if (_viewModel?.SelectedTextForCopy() is not { Length: > 0 } text || Clipboard is null) return;
+        await Clipboard.SetTextAsync(text);
+        _viewModel.StatusMessage = $"Copied {text.Length:N0} characters";
+    }
+
+    private void OnCopyClick(object? sender, RoutedEventArgs e) => CopySelection();
+
+    // ---- Title bar -----------------------------------------------------------------------------------------------
+
+    private void OnTitleBarPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        // Only the empty part of the bar moves the window; menus and buttons work as usual.
+        if ((e.Source as Visual)?.GetSelfAndVisualAncestors().Any(v => v is Button or MenuItem or Menu or TextBox) == true) return;
+        if (e.ClickCount == 2) ToggleMaximize();
+        else BeginMoveDrag(e);
+        e.Handled = true;
+    }
+
+    private void ToggleMaximize() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnOpenSettingsClick(object? sender, RoutedEventArgs e) => SettingsButton.Flyout?.ShowAt(SettingsButton);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && MaximizeIcon is not null)
+        {
+            var maximized = WindowState == WindowState.Maximized;
+            MaximizeIcon.Data = (Avalonia.Media.Geometry)this.FindResource(maximized ? "Icon.WinRestore" : "Icon.WinMaximize")!;
+            ToolTip.SetTip(MaximizeButton, maximized ? "Restore" : "Maximize");
+        }
     }
 
     /// <summary>Follows the active document: its scroll requests, current page and remembered scroll position.</summary>

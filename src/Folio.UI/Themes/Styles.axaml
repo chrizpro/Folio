@@ -123,6 +123,40 @@
   <Style Selector="TextBox.zoomBox:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
   </Style>
+  <!-- Title bar -->
+  <Style Selector="Button.titleButton">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.titleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
+  </Style>
+  <Style Selector="Button.titleButton.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#C42B1C" />
+  </Style>
+  <Style Selector="Button.swatch">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Margin" Value="0,0,8,8" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.readingBar">
+    <Setter Property="Background" Value="{DynamicResource FolioCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,8" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #80000000" />
+  </Style>
+
   <!-- Assistant chat -->
   <Style Selector="Border.chat">
     <Setter Property="Background" Value="{DynamicResource FolioCardBrush}" />

@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -88,7 +89,8 @@ public sealed class ScreenshotTests
             {"command":"goto","page":26}
             ```
             """);
-        using var vm = new MainWindowViewModel(FolioServices.CreateDefault() with { Assistant = assistant }, new FakeDialogs());
+        var speech = new FakeSpeech();
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault() with { Assistant = assistant, Speech = speech }, new FakeDialogs());
         var window = new MainWindow { DataContext = vm, Width = 1500, Height = 900 };
         window.Show();
         await vm.OpenFilesAsync([pdf]);
@@ -112,14 +114,39 @@ public sealed class ScreenshotTests
         vm.ActiveDocument!.FitWidth();
         await Shot("7-assistant-answer.png");
 
+        // Text selection gathered from two places with Ctrl, then read aloud (speech held so the bar shows).
         vm.IsAssistantOpen = false;
+        var d = vm.ActiveDocument!;
+        d.SetZoom(1.0);
+        d.GoToPage(25);
+        await Shot("tmp.png");
+        var layout = d.LayoutFor(25);
+        (double, double) At(int i) => (layout.Boxes[i].X + 1, layout.Boxes[i].Y + 2);
+        var p1 = layout.Text.IndexOf("A pip is", StringComparison.Ordinal);
+        var (x, y) = At(p1 + 2);
+        d.SelectUnitAt(25, x, y, paragraph: true, add: false);
+        var p2 = layout.Text.IndexOf("If you are trading", StringComparison.Ordinal);
+        (x, y) = At(p2 + 2);
+        d.SelectUnitAt(25, x, y, paragraph: true, add: true);
+        await Shot("8-selection.png");
+        speech.Gate = new TaskCompletionSource();
+        var reading = vm.ReadAloudCommand.ExecuteAsync(null);
+        await Shot("9-reading.png");
+        vm.StopReadingCommand.Execute(null);
+        await reading;
+        d.ClearTextSelection();
+
+        window.FindControl<Avalonia.Controls.Button>("SettingsButton")!.Flyout!.ShowAt(window.FindControl<Avalonia.Controls.Button>("SettingsButton")!);
+        await Shot("10-settings.png");
+        window.FindControl<Avalonia.Controls.Button>("SettingsButton")!.Flyout!.Hide();
+
         vm.IsOrganizeTab = true;
         vm.PageAngle = "15";
         await vm.RotateCurrentPageCommand.ExecuteAsync(null);
         vm.ActiveDocument!.FitPage();
         vm.ZoomEntry = "60%";
         vm.ApplyZoomEntryCommand.Execute(null);
-        await Shot("8-organize-angle.png");
+        await Shot("11-organize-angle.png");
         window.Close();
     }
 }

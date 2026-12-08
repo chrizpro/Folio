@@ -11,6 +11,10 @@
         Title="{Binding WindowTitle}"
         Width="1360" Height="880" MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        Padding="{Binding $self.OffScreenMargin}"
         Background="{DynamicResource FolioWindowBrush}"
         Foreground="{DynamicResource FolioTextBrush}"
         FontSize="13"
@@ -30,6 +34,7 @@
     <KeyBinding Gesture="Ctrl+D2" Command="{Binding FitWidthCommand}" />
     <KeyBinding Gesture="Ctrl+F" Command="{Binding FindCommand}" />
     <KeyBinding Gesture="Ctrl+J" Command="{Binding ToggleAssistantCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+R" Command="{Binding ReadAloudCommand}" />
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewBlankCommand}" />
     <KeyBinding Gesture="Escape" Command="{Binding CancelPlacementCommand}" />
     <KeyBinding Gesture="Ctrl+OemOpenBrackets" Command="{Binding RotateLeftCommand}" />
@@ -39,9 +44,84 @@
   </Window.KeyBindings>
 
   <DockPanel>
-    <!-- Menu bar -->
-    <Border DockPanel.Dock="Top" Background="{DynamicResource FolioChromeBrush}" Padding="6,0">
-      <Menu>
+    <!-- Title bar: app mark, menus, title (drag to move, double-click to maximize), settings, window buttons -->
+    <Border x:Name="TitleBar" DockPanel.Dock="Top" Background="{DynamicResource FolioChromeBrush}" Height="36">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="SettingsButton" Classes="titleButton" ToolTip.Tip="Settings: theme colour, read-aloud voice, Codex">
+            <Path Data="{StaticResource Icon.Settings}" Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextBrush}" />
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard">
+                <ScrollViewer MaxHeight="640" Width="340">
+                  <StackPanel Spacing="10" Margin="6">
+                    <TextBlock Classes="panelTitle" Text="Theme colour" />
+                    <ItemsControl ItemsSource="{Binding AccentSwatches}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AccentSwatch">
+                          <Button Classes="swatch" Background="{Binding Brush}" ToolTip.Tip="{Binding Name}"
+                                  Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SetAccentCommand}"
+                                  CommandParameter="{Binding Hex}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel>
+                      <TextBlock Classes="caption" Text="Custom" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBox x:Name="AccentBox" Classes="compact" Text="{Binding AccentColor}" Watermark="#29D3EB" />
+                    </DockPanel>
+
+                    <Border Height="1" Background="{DynamicResource FolioBorderBrush}" Margin="0,4" />
+                    <TextBlock Classes="panelTitle" Text="Read aloud" />
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding SpeechUnavailableText}" IsVisible="{Binding !CanSpeak}" />
+                    <DockPanel IsVisible="{Binding CanSpeak}">
+                      <TextBlock Classes="caption" Text="Voice" Width="52" VerticalAlignment="Center" />
+                      <ComboBox Classes="compact" ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" HorizontalAlignment="Stretch" />
+                    </DockPanel>
+                    <DockPanel IsVisible="{Binding CanSpeak}">
+                      <TextBlock Classes="caption" Text="Speed" Width="52" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding SpeechRate}" Width="22" TextAlignment="Right" VerticalAlignment="Center" />
+                      <Slider Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}" />
+                    </DockPanel>
+                    <TextBlock Classes="caption" TextWrapping="Wrap"
+                               Text="Voices run on this PC, offline. Add more in Windows Settings → Time &amp; language → Speech." />
+
+                    <Border Height="1" Background="{DynamicResource FolioBorderBrush}" Margin="0,4" />
+                    <TextBlock Classes="panelTitle" Text="Assistant (Codex CLI)" />
+                    <TextBlock Classes="caption" Text="codex.exe (blank = find it)" />
+                    <TextBox x:Name="CodexPathBox" Classes="compact" Text="{Binding CodexPath}" Watermark="Found automatically" />
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding CodexFoundText}" />
+                    <TextBlock Classes="caption" Text="Model (blank = Codex's default)" />
+                    <TextBox x:Name="AssistantModelBox" Classes="compact" Text="{Binding AssistantModel}" Watermark="Codex default" />
+                    <CheckBox Content="Use my Codex config (~/.codex/config.toml)" IsChecked="{Binding CodexUseUserConfig}" FontSize="12" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Content="Sign in…" Padding="12,5" Command="{Binding SignInToCodexCommand}"
+                              ToolTip.Tip="Opens a window running &quot;codex login&quot;" />
+                      <Button Content="Test" Padding="12,5" Command="{Binding TestCodexCommand}" IsEnabled="{Binding !IsTestingCodex}" />
+                    </StackPanel>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding CodexStatus}" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="MinimizeButton" Classes="titleButton" Click="OnMinimizeClick" ToolTip.Tip="Minimize">
+            <Path Data="{StaticResource Icon.WinMinimize}" Width="12" Height="12" Stretch="None" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextBrush}" />
+          </Button>
+          <Button x:Name="MaximizeButton" Classes="titleButton" Click="OnMaximizeClick" ToolTip.Tip="Maximize">
+            <Path x:Name="MaximizeIcon" Data="{StaticResource Icon.WinMaximize}" Width="12" Height="12" Stretch="None" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextBrush}" />
+          </Button>
+          <Button x:Name="CloseButton" Classes="titleButton close" Click="OnCloseClick" ToolTip.Tip="Close">
+            <Path Data="{StaticResource Icon.WinClose}" Width="12" Height="12" Stretch="None" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextBrush}" />
+          </Button>
+        </StackPanel>
+        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="5" Margin="10,0,4,0" VerticalAlignment="Center"
+                Background="{DynamicResource FolioAccentBrush}" IsHitTestVisible="False">
+          <TextBlock Text="F" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource FolioOnAccentBrush}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      <Menu DockPanel.Dock="Left" VerticalAlignment="Center">
         <MenuItem Header="_File">
           <MenuItem Header="_New blank PDF" Command="{Binding NewBlankCommand}" InputGesture="Ctrl+N" />
           <MenuItem Header="New from _pictures…" Command="{Binding CreateFromImagesCommand}" />
@@ -66,6 +146,11 @@
           <MenuItem Header="_Sidebar" Command="{Binding ToggleSidebarCommand}" />
           <MenuItem Header="_Inspector" Command="{Binding ToggleInspectorCommand}" />
           <MenuItem Header="A_ssistant" Command="{Binding ToggleAssistantCommand}" InputGesture="Ctrl+J" />
+          <Separator />
+          <MenuItem Header="_Read aloud" Command="{Binding ReadAloudCommand}" InputGesture="Ctrl+Shift+R" />
+          <MenuItem Header="Pause / resume reading" Command="{Binding PauseReadingCommand}" />
+          <MenuItem Header="S_top reading" Command="{Binding StopReadingCommand}" />
+          <MenuItem Header="_Copy selected text" Click="OnCopyClick" InputGesture="Ctrl+C" />
         </MenuItem>
         <MenuItem Header="_Document">
           <MenuItem Header="_First page" Command="{Binding FirstPageCommand}" />
@@ -100,6 +185,10 @@
           <MenuItem Header="_About Folio" Command="{Binding AboutCommand}" />
         </MenuItem>
       </Menu>
+        <!-- The rest of the bar is the drag area and shows the title. -->
+        <TextBlock x:Name="TitleText" Text="{Binding WindowTitle}" Classes="caption" FontSize="12" Margin="12,0"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+      </DockPanel>
     </Border>
 
     <!-- Ribbon -->
@@ -137,6 +226,8 @@
             <c:ToolButton Icon="{StaticResource Icon.Next}" Label="Next" Command="{Binding NextPageCommand}" ToolTip.Tip="Next page (Ctrl+PgDn)" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.Search}" Label="Find" Command="{Binding FindCommand}" ToolTip.Tip="Find text (Ctrl+F)" />
+            <c:ToolButton Icon="{StaticResource Icon.Speaker}" Label="Read aloud" Command="{Binding ReadAloudCommand}"
+                          ToolTip.Tip="Read the selected text (Ctrl-click passages on any page), the selected pages, or from this page on (Ctrl+Shift+R)" />
             <c:ToolButton Icon="{StaticResource Icon.Assistant}" Label="Ask AI" Command="{Binding ToggleAssistantCommand}"
                           ToolTip.Tip="Ask the assistant to summarize, find things or run Folio commands (Ctrl+J)" />
           </StackPanel>
@@ -252,6 +343,18 @@
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.Previous}" Label="First" Command="{Binding FirstPageCommand}" />
             <c:ToolButton Icon="{StaticResource Icon.Next}" Label="Last" Command="{Binding LastPageCommand}" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Speaker}" Label="Read aloud" Command="{Binding ReadAloudCommand}" ToolTip.Tip="Ctrl+Shift+R" />
+            <c:ToolButton Icon="{StaticResource Icon.Pause}" Label="{Binding PauseLabel}" Command="{Binding PauseReadingCommand}" />
+            <c:ToolButton Icon="{StaticResource Icon.Stop}" Label="Stop" Command="{Binding StopReadingCommand}" />
+            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="6,0" IsVisible="{Binding CanSpeak}">
+              <TextBlock Classes="caption" Text="Voice and speed" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <ComboBox Classes="compact" Width="190" ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" />
+                <Slider Width="110" Minimum="-10" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SpeechRate}"
+                        VerticalAlignment="Center" ToolTip.Tip="Speed" />
+              </StackPanel>
+            </StackPanel>
           </StackPanel>
         </Panel>
       </StackPanel>
@@ -459,6 +562,16 @@
             </ItemsControl>
           </ScrollViewer>
 
+          <!-- Reading bar -->
+          <Border Classes="readingBar" IsVisible="{Binding IsReading}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource Icon.Speaker}" Width="16" Height="16" Stretch="Uniform" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioAccentBrush}" />
+              <TextBlock Text="{Binding ReadingStatus}" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis" />
+              <Button Content="{Binding PauseLabel}" Padding="12,4" Command="{Binding PauseReadingCommand}" />
+              <Button Content="Stop" Padding="12,4" Command="{Binding StopReadingCommand}" />
+            </StackPanel>
+          </Border>
+
           <!-- Nothing open -->
           <StackPanel IsVisible="{Binding HasNoDocument}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
             <Panel Width="48" Height="60" HorizontalAlignment="Center">
@@ -475,7 +588,7 @@
       </DockPanel>
 
       <!-- Inspector -->
-      <Border Grid.Column="3" Width="290" Background="{DynamicResource FolioPanelBrush}"
+      <Border Grid.Column="4" Width="290" Background="{DynamicResource FolioPanelBrush}"
               BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1,0,0,0" IsVisible="{Binding ShowInspector}">
         <ScrollViewer>
           <StackPanel Margin="16,12" Spacing="10">
@@ -531,14 +644,14 @@
       </Border>
 
       <!-- Assistant -->
-      <Border Grid.Column="4" Width="360" Background="{DynamicResource FolioPanelBrush}"
+      <Border Grid.Column="3" Width="360" Background="{DynamicResource FolioPanelBrush}"
               BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1,0,0,0" IsVisible="{Binding IsAssistantOpen}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Margin="14,12,10,8" Spacing="6">
             <DockPanel>
               <Button DockPanel.Dock="Right" Classes="tabClose" Content="✕" Command="{Binding ToggleAssistantCommand}" ToolTip.Tip="Hide the assistant (Ctrl+J)" />
-              <Button DockPanel.Dock="Right" Classes="tabClose" Content="⚙" Margin="0,0,4,0" ToolTip.Tip="Assistant settings"
-                      Command="{Binding ToggleAssistantSettingsCommand}" />
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="⚙" Margin="0,0,4,0" ToolTip.Tip="Assistant settings (Codex)"
+                      Click="OnOpenSettingsClick" />
               <Button DockPanel.Dock="Right" Classes="tabClose" Content="⟲" Margin="0,0,4,0" ToolTip.Tip="Start a new conversation"
                       Command="{Binding ClearChatCommand}" />
               <TextBlock Classes="panelTitle" Text="Assistant" VerticalAlignment="Center" />
@@ -547,15 +660,6 @@
               <Run Text="{Binding AssistantName, Mode=OneWay}" />
               <Run Text=" · reads the open PDF; changes stay unsaved until you save" />
             </TextBlock>
-            <Border IsVisible="{Binding IsAssistantSettingsOpen}" Background="{DynamicResource FolioCardBrush}" CornerRadius="6" Padding="10"
-                    BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1">
-              <StackPanel Spacing="6">
-                <TextBlock Classes="caption" Text="Codex model (blank = Codex's default)" />
-                <TextBox x:Name="AssistantModelBox" Classes="compact" Text="{Binding AssistantModel}" Watermark="Codex default" />
-                <TextBlock Classes="caption" TextWrapping="Wrap"
-                           Text="Uses the account you signed in to with &quot;codex login&quot;. Your Codex config.toml is not used, so coding models and MCP servers stay out of the way." />
-              </StackPanel>
-            </Border>
           </StackPanel>
 
           <!-- Input -->

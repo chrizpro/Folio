@@ -34,6 +34,9 @@ public interface IPdfDocument : IDisposable
     /// <summary>The page's text in reading order, or "" for a page with none (a scan, a picture).</summary>
     string GetPageText(int pageIndex);
 
+    /// <summary>The page's characters with their boxes, for selecting text.</summary>
+    PageTextLayout GetTextLayout(int pageIndex);
+
     /// <summary>Finds every occurrence of <paramref name="text"/>, in page order.</summary>
     IReadOnlyList<SearchHit> Search(string text, bool matchCase, CancellationToken cancellationToken = default);
 }

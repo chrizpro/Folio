@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _engine = services.Engine;
         _writer = services.Writer;
         _dialogs = dialogs;
+        LoadSettings();
     }
 
     /// <summary>Where working copies of new and edited documents live until they are saved.</summary>

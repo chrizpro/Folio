@@ -163,6 +163,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         InfoRows = BuildInfoRows();
         SelectedPages = [];
         _hitsBySource = [];
+        _textRanges.Clear();
         _lastHits = [];
         _hasSearched = false;
         SearchResults.Clear();
@@ -445,6 +446,199 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public void FirstPage() => GoToPage(0);
     public void LastPage() => GoToPage(Pages.Count - 1);
 
+    // ---- Text selection -----------------------------------------------------------------------------------------
+
+    /// <summary>One selected run of text: from an anchor to a focus, each a (page position, character) pair.</summary>
+    private sealed record TextRange((int Position, int Char) Anchor, (int Position, int Char) Focus);
+
+    private readonly List<TextRange> _textRanges = [];
+    private Dictionary<int, PageTextLayout> _layouts = [];
+    private IPdfDocument? _layoutsOf;
+
+    public bool HasTextSelection => SelectedSpans().Any(s => !s.IsEmpty);
+
+    /// <summary>The page's characters and boxes (cached per working copy).</summary>
+    public PageTextLayout LayoutFor(int position)
+    {
+        if (position < 0 || position >= Pages.Count) return PageTextLayout.Empty;
+        if (!ReferenceEquals(_layoutsOf, _pdf))
+        {
+            _layouts = [];
+            _layoutsOf = _pdf;
+        }
+        var source = Pages[position].SourceIndex;
+        if (_layouts.TryGetValue(source, out var layout)) return layout;
+        try { layout = _pdf.GetTextLayout(source); }
+        catch (Exception e) when (e is ObjectDisposedException or ArgumentOutOfRangeException) { layout = PageTextLayout.Empty; }
+        _layouts[source] = layout;
+        return layout;
+    }
+
+    /// <summary>
+    /// Starts, adds or extends a text selection at a point on a page (displayed-page points).
+    /// <paramref name="add"/> (Ctrl) starts another range and keeps the others; <paramref name="extend"/> (Shift)
+    /// moves the end of the latest range here, across pages if need be. Returns false where there's no text.
+    /// </summary>
+    public bool BeginTextSelection(int position, double x, double y, bool add, bool extend)
+    {
+        var hit = CharAtPoint(position, x, y);
+        if (extend && _textRanges.Count > 0)
+        {
+            if (hit < 0) return false;
+            _textRanges[^1] = _textRanges[^1] with { Focus = (position, hit) };
+            UpdateTextSelection();
+            return true;
+        }
+        if (!add) _textRanges.Clear();
+        if (hit < 0)
+        {
+            UpdateTextSelection();
+            return false;
+        }
+        _textRanges.Add(new TextRange((position, hit), (position, hit)));
+        UpdateTextSelection();
+        return true;
+    }
+
+    /// <summary>Drags the end of the latest range to a point.</summary>
+    public void ExtendTextSelection(int position, double x, double y)
+    {
+        if (_textRanges.Count == 0) return;
+        var hit = CharAtPoint(position, x, y);
+        if (hit < 0) return;
+        _textRanges[^1] = _textRanges[^1] with { Focus = (position, hit) };
+        UpdateTextSelection();
+    }
+
+    /// <summary>Selects the word (double-click) or paragraph (triple-click) at a point; Ctrl keeps the others.</summary>
+    public bool SelectUnitAt(int position, double x, double y, bool paragraph, bool add)
+    {
+        var hit = CharAtPoint(position, x, y, nearest: false);
+        if (hit < 0) return false;
+        var layout = LayoutFor(position);
+        var (start, end) = paragraph ? layout.ParagraphAt(hit) : layout.WordAt(hit);
+        if (end <= start) return false;
+        if (!add) _textRanges.Clear();
+        else if (_textRanges.Count > 0 && _textRanges[^1].Anchor.Position == position &&
+                 Math.Abs(_textRanges[^1].Anchor.Char - hit) <= 1 && _textRanges[^1].Anchor == _textRanges[^1].Focus)
+            _textRanges.RemoveAt(_textRanges.Count - 1); // the click that began this double-click
+        _textRanges.Add(new TextRange((position, start), (position, end - 1)));
+        UpdateTextSelection();
+        return true;
+    }
+
+    public void ClearTextSelection()
+    {
+        if (_textRanges.Count == 0) return;
+        _textRanges.Clear();
+        UpdateTextSelection();
+    }
+
+    private int CharAtPoint(int position, double x, double y, bool nearest = true)
+    {
+        if (position < 0 || position >= Pages.Count) return -1;
+        var page = Pages[position];
+        // Displayed points → the unturned page the text layout is in.
+        var point = new PageRect(x, y, 0, 0).Unrotated(page.DisplaySizePoints, page.QuarterTurns);
+        return LayoutFor(position).CharAt(point.X, point.Y, nearest);
+    }
+
+    /// <summary>The selection as spans, in the order the ranges were made; each range in reading order.</summary>
+    public IReadOnlyList<(int Position, TextSpan Span)> SelectedSpanPositions()
+    {
+        var spans = new List<(int, TextSpan)>();
+        foreach (var range in _textRanges)
+        {
+            var (a, b) = range.Anchor.CompareTo(range.Focus) <= 0 ? (range.Anchor, range.Focus) : (range.Focus, range.Anchor);
+            for (var p = a.Position; p <= b.Position && p < Pages.Count; p++)
+            {
+                var layout = LayoutFor(p);
+                var start = p == a.Position ? a.Char : 0;
+                var end = p == b.Position ? b.Char + 1 : layout.Length;
+                if (end > start) spans.Add((p, new TextSpan(Pages[p].SourceIndex, start, end)));
+            }
+        }
+        return spans;
+    }
+
+    public IReadOnlyList<TextSpan> SelectedSpans() => SelectedSpanPositions().Select(s => s.Span).ToList();
+
+    /// <summary>The selected text, one paragraph per range (in the order they were selected).</summary>
+    public string SelectedText()
+    {
+        var parts = new List<string>();
+        foreach (var range in _textRanges)
+        {
+            var (a, b) = range.Anchor.CompareTo(range.Focus) <= 0 ? (range.Anchor, range.Focus) : (range.Focus, range.Anchor);
+            var text = string.Join(" ", Enumerable.Range(a.Position, Math.Max(0, Math.Min(b.Position, Pages.Count - 1) - a.Position + 1)).Select(p =>
+            {
+                var layout = LayoutFor(p);
+                return layout.TextFor(p == a.Position ? a.Char : 0, p == b.Position ? b.Char + 1 : layout.Length);
+            }).Where(t => t.Length > 0));
+            if (text.Length > 0) parts.Add(text);
+        }
+        return string.Join(Environment.NewLine + Environment.NewLine, parts);
+    }
+
+    /// <summary>The selection as readable passages, each with the page it starts on.</summary>
+    public IReadOnlyList<(int Position, string Text)> SelectedPassages()
+    {
+        var passages = new List<(int, string)>();
+        foreach (var (position, span) in SelectedSpanPositions())
+        {
+            var text = LayoutFor(position).TextFor(span.Start, span.End);
+            if (text.Length > 0) passages.Add((position, text));
+        }
+        return passages;
+    }
+
+    private void UpdateTextSelection()
+    {
+        var byPosition = SelectedSpanPositions().ToLookup(s => s.Position, s => s.Span);
+        for (var p = 0; p < Pages.Count; p++)
+        {
+            var page = Pages[p];
+            if (!byPosition.Contains(p))
+            {
+                if (page.SelectionRects.Count > 0) page.SelectionRects = [];
+                continue;
+            }
+            var layout = LayoutFor(p);
+            page.SelectionRects = byPosition[p]
+                .SelectMany(span => layout.RectsFor(span.Start, span.End))
+                .Select(r => r.Rotated(page.BaseSize, page.QuarterTurns)).ToList();
+        }
+        OnPropertyChanged(nameof(HasTextSelection));
+    }
+
+    /// <summary>Scrolls just enough to show a rectangle of a page (displayed-page points) if it's out of view.</summary>
+    public void Reveal(int position, PageRect rect)
+    {
+        if (position < 0 || position >= Pages.Count) return;
+        var page = Pages[position];
+        var scale = page.DisplayHeight / Math.Max(1, page.DisplaySizePoints.Height);
+        var top = _layout.TopOf(position) + rect.Y * scale;
+        var bottom = top + rect.Height * scale;
+        if (position != CurrentPageIndex) CurrentPageIndex = position;
+        // Keep clear of the bottom, where the reading bar floats.
+        if (top >= ScrollOffsetY + 8 && bottom <= ScrollOffsetY + _viewportHeight - 96) return;
+        RequestScroll(Math.Max(0, top - _viewportHeight / 3), animate: true);
+    }
+
+    /// <summary>Marks the passage being read aloud (null clears it).</summary>
+    public void ShowReading(int position, TextSpan? span)
+    {
+        foreach (var page in Pages) if (page.ReadingRects.Count > 0) page.ReadingRects = [];
+        if (span is not { } s || position < 0 || position >= Pages.Count) return;
+        var target = Pages[position];
+        target.ReadingRects = LayoutFor(position).RectsFor(s.Start, s.End).Select(r => r.Rotated(target.BaseSize, target.QuarterTurns)).ToList();
+        if (target.ReadingRects.Count > 0)
+        {
+            var first = target.ReadingRects[0];
+            Reveal(position, first);
+        }
+    }
+
     // ---- Assistant ---------------------------------------------------------------------------------------------
 
     private Dictionary<int, string> _pageTexts = [];
@@ -604,6 +798,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
 
     private void PlanChanged()
     {
+        ClearTextSelection();
         UpdateModified();
         UpdatePageRows();
         OnPropertyChanged(nameof(PageSizeText));

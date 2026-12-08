@@ -246,6 +246,43 @@ internal sealed class PdfiumDocument : IPdfDocument
         }
     }
 
+    public PageTextLayout GetTextLayout(int pageIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(pageIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(pageIndex, PageCount);
+        lock (PdfiumEngine.Sync)
+        {
+            var page = fpdfview.FPDF_LoadPage(Document, pageIndex);
+            if (Native.IsNull(page)) return PageTextLayout.Empty;
+            var textPage = fpdf_text.FPDFTextLoadPage(page);
+            try
+            {
+                if (Native.IsNull(textPage)) return PageTextLayout.Empty;
+                var count = fpdf_text.FPDFTextCountChars(textPage);
+                if (count <= 0) return PageTextLayout.Empty;
+                var pageHeight = fpdfview.FPDF_GetPageHeightF(page);
+                var buffer = new ushort[count + 1];
+                fpdf_text.FPDFTextGetText(textPage, 0, count, ref buffer[0]);
+                var chars = new char[count];
+                var boxes = new PageRect[count];
+                for (var i = 0; i < count; i++)
+                {
+                    chars[i] = (char)buffer[i];
+                    double left = 0, right = 0, bottom = 0, top = 0;
+                    var generated = chars[i] is (char)13 or (char)10;
+                    if (!generated && fpdf_text.FPDFTextGetCharBox(textPage, i, ref left, ref right, ref bottom, ref top) != 0 && right >= left && top >= bottom)
+                        boxes[i] = new PageRect(left, pageHeight - top, right - left, top - bottom);
+                }
+                return new PageTextLayout(new string(chars), boxes);
+            }
+            finally
+            {
+                if (!Native.IsNull(textPage)) fpdf_text.FPDFTextClosePage(textPage);
+                fpdfview.FPDF_ClosePage(page);
+            }
+        }
+    }
+
     public IReadOnlyList<SearchHit> Search(string text, bool matchCase, CancellationToken cancellationToken = default)
     {
         var hits = new List<SearchHit>();

@@ -72,6 +72,23 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   (links and form fields on that page don't survive a tilt).
 - **Move up / down** glides the view after the moved page, so the reorder is visible even at high zoom.
 
+## Selecting text and reading aloud
+
+- **Select text** on a page by dragging. **Ctrl**-drag (or Ctrl-double/triple-click) adds another passage from
+  any page; **Shift**-click extends the latest one; double-click selects a word, triple-click a paragraph.
+  Ctrl+C copies the selection.
+- **Read aloud** (Home or View tab, Ctrl+Shift+R) reads the selection, in the order you picked the passages;
+  with no selection it reads the pages selected in the page strip, or from the current page on. The sentence
+  being read is highlighted and kept in view; Pause/Stop are on the floating bar (Esc stops).
+- Speech uses the Windows voices installed on the PC (SAPI): offline, no AI. Pick the voice and speed in
+  settings (gear in the title bar) or on the View tab.
+
+## Settings
+
+The gear in the title bar holds Folio's few settings, saved to `%APPDATA%\Folio\settings.json`:
+theme colour (presets or any #RRGGBB), read-aloud voice and speed, and the Codex CLI setup (path to
+codex.exe, model, whether to use your own Codex config, **Sign in…** which runs `codex login`, and **Test**).
+
 ## Assistant (Ctrl+J)
 
 A chat panel on the right, backed by the **Codex CLI** (`codex exec`), using whatever account `codex login`
@@ -81,8 +98,8 @@ page numbers, watermark, document properties). Commands change only the unsaved 
 
 - Folio sends the document text in the prompt (Codex gets no file or shell access). Long documents send
   the pages that best match the question; summaries send the start of every page.
-- Your `~/.codex/config.toml` is ignored so coding models and MCP servers don't get in the way; pick a model
-  with the ⚙ button in the panel (blank = Codex's default).
+- Your `~/.codex/config.toml` is ignored (unless you tick "Use my Codex config") so coding models and MCP
+  servers don't get in the way; pick a model in settings (blank = Codex's default).
 - Scanned PDFs without a text layer have nothing for the assistant to read (no OCR yet).
 
 ## Files PDFsharp can't parse
@@ -100,4 +117,5 @@ PDFium write a clean copy in memory and edits that instead; the file on disk is 
 - Search highlights assume pages without their own /Rotate.
 - Password-protected files report an error instead of asking for the password.
 - PDFiumCore ships natives for win-x64/x86, linux-x64 and osx-x64 only (no Apple Silicon/ARM yet).
-- Not yet built: annotations, form filling, printing, recent files, settings.
+- Not yet built: annotations, form filling, printing, recent files, OCR for scanned pages.
+- Text selection and highlights assume pages without their own /Rotate (same as search).

@@ -52,6 +52,12 @@ public sealed partial class PageViewModel : ObservableObject
     /// <summary>The signature box being drawn on this page, in display points; null when none.</summary>
     [ObservableProperty] private PageRect? _placementRect;
 
+    /// <summary>Selected text on this page, one rectangle per line, in displayed-page points.</summary>
+    [ObservableProperty] private IReadOnlyList<PageRect> _selectionRects = [];
+
+    /// <summary>The part being read aloud, in displayed-page points.</summary>
+    [ObservableProperty] private IReadOnlyList<PageRect> _readingRects = [];
+
     /// <summary>Bumped whenever existing renders of this page become stale (rotation, file replaced).</summary>
     [ObservableProperty] private int _renderVersion;
 
