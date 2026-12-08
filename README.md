@@ -82,7 +82,7 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   being read is highlighted and kept in view; Pause/Stop are on the floating bar (Esc stops).
 - Speech uses the Windows voices installed on the PC (SAPI): offline, no AI. Pick the voice and speed in
   settings (gear in the title bar) or on the View tab.
-In the **Outline** panel, Ctrl- or Shift-click chapters or sections, then **Read aloud** to hear just the pages they cover.
+- In the **Outline** panel, Ctrl- or Shift-click chapters or sections, then **Read aloud** to hear just the pages they cover.
 
 ## Settings
 
