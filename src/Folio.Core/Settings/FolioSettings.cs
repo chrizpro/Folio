@@ -23,6 +23,9 @@ public sealed record FolioSettings
     /// <summary>Dark, Light, or System (follow Windows).</summary>
     public string Theme { get; init; } = ThemeModes.Dark;
 
+    /// <summary>Continuous, Book or Page (see Folio.Viewing.ReadingMode).</summary>
+    public string ReadingMode { get; init; } = "Continuous";
+
     /// <summary>Read-aloud voice name; blank for the system default.</summary>
     public string Voice { get; init; } = "";
 

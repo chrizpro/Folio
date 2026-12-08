@@ -27,9 +27,23 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
 
     public const double PageSpacing = 16;
 
+    /// <summary>Space between the two pages of a book spread.</summary>
+    public const double SpreadGap = 6;
+
     private readonly SerialWorkQueue _queue;
     private IPdfDocument _pdf;
     private PageStackLayout _layout = new([], PagePadding, PageSpacing);
+    private readonly PageTurner _turner = new();
+    private string _rowsKey = "";
+
+    /// <summary>The viewer's rows: one page each, or two-page spreads in book mode.</summary>
+    public ObservableCollection<PageRowViewModel> Rows { get; } = [];
+
+    /// <summary>How pages are laid out: continuous, book spreads, or one page at a time.</summary>
+    [ObservableProperty] private ReadingMode _readingMode = ReadingMode.Continuous;
+
+    /// <summary>Gap between rows; in page mode a full screen, so only one page is ever in view.</summary>
+    [ObservableProperty] private double _rowSpacing = PageSpacing;
     private Dictionary<int, IReadOnlyList<PageRect>> _hitsBySource = [];
     private IReadOnlyList<SearchHit> _lastHits = [];
     private bool _hasSearched;
@@ -343,9 +357,48 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
             page.DisplayNumber = i + 1;
             page.UpdateSizes(Zoom);
         }
-        _layout = new PageStackLayout(Pages.Select(p => p.DisplayHeight).ToList(), PagePadding, PageSpacing);
+        RowSpacing = ReadingMode == ReadingMode.Page ? Math.Max(PageSpacing, Math.Ceiling(_viewportHeight)) : PageSpacing;
+        _layout = new PageStackLayout(Pages.Select(p => p.DisplayHeight).ToList(), PagePadding, RowSpacing, ReadingMode);
+        RebuildRows();
         OnPropertyChanged(nameof(ExtentHeight));
         UpdateVisiblePages();
+    }
+
+    /// <summary>Regroups pages into rows when the order or the mode changed (not on zoom, so pages keep their renders).</summary>
+    private void RebuildRows()
+    {
+        var key = ReadingMode + ":" + string.Join(",", Pages.Select(p => p.GetHashCode()));
+        if (key != _rowsKey)
+        {
+            _rowsKey = key;
+            Rows.Clear();
+            foreach (var row in _layout.Rows) Rows.Add(new PageRowViewModel(row.Select(i => Pages[i]).ToList()));
+        }
+        // A book's cover sits on the right, where a right-hand page goes.
+        foreach (var row in Rows)
+            row.LeadingSpace = ReadingMode == ReadingMode.Book && row.Pages.Count == 1 && row.Pages[0] == Pages.FirstOrDefault()
+                ? row.Pages[0].DisplayWidth + SpreadGap : 0;
+    }
+
+    partial void OnReadingModeChanged(ReadingMode value)
+    {
+        var position = CurrentPageIndex;
+        Relayout();
+        if (FitMode != FitMode.None) ApplyFit();
+        GoToPage(position);
+    }
+
+    /// <summary>
+    /// Mouse wheel in page mode: scrolls within a tall page, then turns the page once scrolled past its edge.
+    /// Returns false outside page mode, leaving the viewer to scroll normally.
+    /// </summary>
+    public bool WheelInPageMode(double notchesDown)
+    {
+        if (ReadingMode != ReadingMode.Page || Pages.Count == 0) return false;
+        if (_turner.Scroll(_layout, CurrentPageIndex, ScrollOffsetY, Math.Max(1, _viewportHeight), notchesDown, DateTime.UtcNow)
+            is { } step)
+            RequestScroll(step.Offset, animate: step.Turned);
+        return true;
     }
 
     partial void OnZoomChanging(double value) => _zoomAnchor = _layout.AnchorAt(ScrollOffsetY);
@@ -384,10 +437,14 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         var page = CurrentPage ?? Pages.FirstOrDefault();
         if (page is null || _viewportWidth <= 0) return;
         var size = page.DisplaySizePoints;
+        // A book spread is two pages wide (the gap between them is screen space, so it comes off the viewport).
+        var spread = ReadingMode == ReadingMode.Book;
+        var width = spread ? size.Width * 2 : size.Width;
+        var viewportWidth = spread ? _viewportWidth - SpreadGap : _viewportWidth;
         Zoom = FitMode switch
         {
-            FitMode.Width => ZoomMath.FitWidth(size.Width, _viewportWidth, PagePadding),
-            FitMode.Page => ZoomMath.FitPage(size.Width, size.Height, _viewportWidth, _viewportHeight, PagePadding),
+            FitMode.Width => ZoomMath.FitWidth(width, viewportWidth, PagePadding),
+            FitMode.Page => ZoomMath.FitPage(width, size.Height, viewportWidth, _viewportHeight, PagePadding),
             _ => Zoom,
         };
     }
@@ -396,9 +453,17 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public void SetViewport(double width, double height)
     {
         if (Math.Abs(width - _viewportWidth) < 0.5 && Math.Abs(height - _viewportHeight) < 0.5) return;
+        var heightChanged = Math.Abs(height - _viewportHeight) >= 0.5;
         _viewportWidth = width;
         _viewportHeight = height;
         if (FitMode != FitMode.None) ApplyFit();
+        if (ReadingMode == ReadingMode.Page && heightChanged)
+        {
+            // The gap between pages follows the window height; keep the current page in view.
+            var position = CurrentPageIndex;
+            Relayout();
+            if (Pages.Count > 0) RequestScroll(_layout.CenteredOffset(position, _viewportHeight));
+        }
         UpdateVisiblePages();
     }
 
@@ -429,8 +494,9 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         if (Pages.Count == 0) return;
         position = Math.Clamp(position, 0, Pages.Count - 1);
-        CurrentPageIndex = position;
-        RequestScroll(_layout.OffsetFor(position), animate);
+        CurrentPageIndex = _layout.Rows.Count > 0 ? _layout.Rows[_layout.RowOf(position)][0] : position;
+        RequestScroll(ReadingMode == ReadingMode.Page ? _layout.CenteredOffset(position, Math.Max(1, _viewportHeight))
+            : _layout.OffsetFor(position), animate);
     }
 
     /// <summary>Goes to where page <paramref name="sourceIndex"/> of the file now sits, if it is still there.</summary>
@@ -442,8 +508,9 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    public void NextPage() => GoToPage(CurrentPageIndex + 1);
-    public void PreviousPage() => GoToPage(CurrentPageIndex - 1);
+    /// <summary>The next page, or the next spread in book mode.</summary>
+    public void NextPage() => GoToPage(_layout.StepRow(CurrentPageIndex, 1));
+    public void PreviousPage() => GoToPage(_layout.StepRow(CurrentPageIndex, -1));
     public void FirstPage() => GoToPage(0);
     public void LastPage() => GoToPage(Pages.Count - 1);
 
@@ -623,7 +690,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         if (position != CurrentPageIndex) CurrentPageIndex = position;
         // Keep clear of the bottom, where the reading bar floats.
         if (top >= ScrollOffsetY + 8 && bottom <= ScrollOffsetY + _viewportHeight - 96) return;
-        RequestScroll(Math.Max(0, top - _viewportHeight / 3), animate: true);
+        RequestScroll(ClampToPageInPageMode(position, Math.Max(0, top - _viewportHeight / 3)), animate: true);
     }
 
     /// <summary>Marks the passage being read aloud (null clears it).</summary>
@@ -935,7 +1002,15 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         // Put the match about a third of the way down the viewport.
         var scale = page2.DisplayHeight / page2.DisplaySizePoints.Height;
         var y = page2.Highlights.Count > value.MatchOnPage ? page2.Highlights[value.MatchOnPage].Y * scale : 0;
-        RequestScroll(Math.Max(0, _layout.TopOf(position) + y - _viewportHeight / 3));
+        RequestScroll(ClampToPageInPageMode(position, Math.Max(0, _layout.TopOf(position) + y - _viewportHeight / 3)));
+    }
+
+    /// <summary>In page mode, keeps an offset on page <paramref name="position"/> (never in the gap around it).</summary>
+    private double ClampToPageInPageMode(int position, double offset)
+    {
+        if (ReadingMode != ReadingMode.Page) return offset;
+        var (min, max) = _layout.RangeOf(position, Math.Max(1, _viewportHeight));
+        return Math.Clamp(offset, min, max);
     }
 
     public void Dispose()

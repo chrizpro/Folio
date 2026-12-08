@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Folio.Assistant;
 using Folio.Services;
 using Folio.Settings;
+using Folio.Viewing;
 
 namespace Folio.ViewModels;
 
@@ -35,6 +36,38 @@ public sealed partial class MainWindowViewModel
     public bool IsLightTheme => AppTheme == ThemeModes.Light;
     public bool IsSystemTheme => AppTheme == ThemeModes.System;
 
+    /// <summary>How pages are laid out in every open document.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsContinuousMode), nameof(IsBookMode), nameof(IsPageMode), nameof(PageScrollBarVisibility))]
+    private ReadingMode _readingMode = ReadingMode.Continuous;
+
+    public bool IsContinuousMode => ReadingMode == ReadingMode.Continuous;
+    public bool IsBookMode => ReadingMode == ReadingMode.Book;
+    public bool IsPageMode => ReadingMode == ReadingMode.Page;
+
+    /// <summary>Page mode hides the scrollbar: the wheel and keys turn pages, and the status bar shows where you are.</summary>
+    public Avalonia.Controls.Primitives.ScrollBarVisibility PageScrollBarVisibility =>
+        IsPageMode ? Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+
+    [RelayCommand]
+    private void SetReadingMode(string? mode)
+    {
+        if (Enum.TryParse<ReadingMode>(mode, ignoreCase: true, out var m)) ReadingMode = m;
+    }
+
+    partial void OnReadingModeChanged(ReadingMode value)
+    {
+        foreach (var document in Documents) document.ReadingMode = value;
+        if (_loadingSettings) return;
+        StatusMessage = value switch
+        {
+            ReadingMode.Book => "Book view: two pages side by side",
+            ReadingMode.Page => "Page view: one page at a time; scroll past the edge to turn",
+            _ => "Continuous view",
+        };
+        UpdateSettings(s => s with { ReadingMode = value.ToString() });
+    }
+
     [ObservableProperty] private string _codexPath = "";
     [ObservableProperty] private string _assistantModel = "";
     [ObservableProperty] private bool _codexUseUserConfig;
@@ -54,6 +87,7 @@ public sealed partial class MainWindowViewModel
         _loadingSettings = true;
         AccentColor = _settings.AccentColor;
         AppTheme = ThemeModes.Normalize(_settings.Theme);
+        ReadingMode = Enum.TryParse<ReadingMode>(_settings.ReadingMode, true, out var mode) ? mode : ReadingMode.Continuous;
         CodexPath = _settings.CodexPath;
         AssistantModel = _settings.CodexModel;
         CodexUseUserConfig = _settings.CodexUseUserConfig;

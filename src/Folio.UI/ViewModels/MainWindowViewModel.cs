@@ -96,7 +96,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool HasUnsavedChanges => Documents.Any(d => d.IsModified);
 
     public string WindowTitle => ActiveDocument is { } d ? $"{d.FileName}{(d.IsModified ? " •" : "")} — Folio" : "Folio";
-    public string PageStatus => ActiveDocument is { Pages.Count: > 0 } d ? $"Page {d.CurrentPageIndex + 1} of {d.Pages.Count}" : "";
+    public string PageStatus => ActiveDocument is { Pages.Count: > 0 } d
+        ? d.ReadingMode == ReadingMode.Book && d.CurrentPageIndex > 0 && d.CurrentPageIndex + 1 < d.Pages.Count
+            ? $"Pages {d.CurrentPageIndex + 1}–{d.CurrentPageIndex + 2} of {d.Pages.Count}"
+            : $"Page {d.CurrentPageIndex + 1} of {d.Pages.Count}"
+        : "";
     public string ZoomText => ActiveDocument is { } d ? ZoomMath.Format(d.Zoom) : "";
     public string PageSizeText => ActiveDocument?.PageSizeText ?? "";
     public string SaveStateText => ActiveDocument is { } d ? d.IsUntitled ? "Not saved yet" : d.IsModified ? "Unsaved changes" : "Saved" : "";
@@ -145,7 +149,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         IsPlacingSignature = false;
         if (oldValue is not null) oldValue.PropertyChanged -= OnDocumentPropertyChanged;
-        if (newValue is not null) newValue.PropertyChanged += OnDocumentPropertyChanged;
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnDocumentPropertyChanged;
+            newValue.ReadingMode = ReadingMode;
+        }
         OnPropertyChanged(nameof(HasDocument));
         OnPropertyChanged(nameof(HasNoDocument));
         OnPropertyChanged(nameof(ShowInspector));
@@ -155,6 +163,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(DocumentViewModel.CurrentPageIndex) or nameof(DocumentViewModel.Zoom)
+            or nameof(DocumentViewModel.ReadingMode)
             or nameof(DocumentViewModel.IsModified) or nameof(DocumentViewModel.PageSizeText)
             or nameof(DocumentViewModel.FileName) or nameof(DocumentViewModel.SignatureStatus))
             RefreshDocumentState();

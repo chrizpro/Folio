@@ -150,6 +150,13 @@
           <MenuItem Header="Fit _width" Command="{Binding FitWidthCommand}" InputGesture="Ctrl+D2" />
           <MenuItem Header="Fit _page" Command="{Binding FitPageCommand}" InputGesture="Ctrl+D0" />
           <Separator />
+          <MenuItem Header="_Continuous scroll" Command="{Binding SetReadingModeCommand}" CommandParameter="Continuous"
+                    ToggleType="Radio" IsChecked="{Binding IsContinuousMode, Mode=OneWay}" />
+          <MenuItem Header="_Book (two pages)" Command="{Binding SetReadingModeCommand}" CommandParameter="Book"
+                    ToggleType="Radio" IsChecked="{Binding IsBookMode, Mode=OneWay}" />
+          <MenuItem Header="Page _by page" Command="{Binding SetReadingModeCommand}" CommandParameter="Page"
+                    ToggleType="Radio" IsChecked="{Binding IsPageMode, Mode=OneWay}" />
+          <Separator />
           <MenuItem Header="_Sidebar" Command="{Binding ToggleSidebarCommand}" />
           <MenuItem Header="_Inspector" Command="{Binding ToggleInspectorCommand}" />
           <MenuItem Header="A_ssistant" Command="{Binding ToggleAssistantCommand}" InputGesture="Ctrl+J" />
@@ -332,6 +339,13 @@
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsViewTab}">
             <c:ToolButton Icon="{StaticResource Icon.Sidebar}" Label="Sidebar" Command="{Binding ToggleSidebarCommand}" />
             <c:ToolButton Icon="{StaticResource Icon.Inspector}" Label="Inspector" Command="{Binding ToggleInspectorCommand}" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.ModeContinuous}" Label="Continuous" Classes.selected="{Binding IsContinuousMode}"
+                          Command="{Binding SetReadingModeCommand}" CommandParameter="Continuous" ToolTip.Tip="One long column of pages" />
+            <c:ToolButton Icon="{StaticResource Icon.ModeBook}" Label="Book" Classes.selected="{Binding IsBookMode}"
+                          Command="{Binding SetReadingModeCommand}" CommandParameter="Book" ToolTip.Tip="Two pages side by side, cover on its own" />
+            <c:ToolButton Icon="{StaticResource Icon.ModePage}" Label="Page" Classes.selected="{Binding IsPageMode}"
+                          Command="{Binding SetReadingModeCommand}" CommandParameter="Page" ToolTip.Tip="One page at a time; scroll past its edge to turn the page" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.ActualSize}" Label="Actual" Command="{Binding ActualSizeCommand}" />
             <c:ToolButton Icon="{StaticResource Icon.FitWidth}" Label="Fit width" Command="{Binding FitWidthCommand}" />
@@ -590,19 +604,31 @@
 
         <Panel>
           <ScrollViewer x:Name="PageScroller" IsVisible="{Binding HasDocument}"
-                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <ItemsControl x:Name="PageList" ItemsSource="{Binding ActiveDocument.Pages}" HorizontalAlignment="Center" Padding="24">
+                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="{Binding PageScrollBarVisibility}">
+            <!-- Rows of pages: one each, or two-page spreads in book mode. -->
+            <ItemsControl x:Name="PageList" ItemsSource="{Binding ActiveDocument.Rows}" HorizontalAlignment="Center" Padding="24">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Spacing="16" />
+                  <StackPanel Spacing="{Binding ActiveDocument.RowSpacing, FallbackValue=16}" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:PageViewModel">
-                  <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" HorizontalAlignment="Center"
-                          Background="White" BoxShadow="0 8 30 0 #90000000">
-                    <c:PageView Page="{Binding}" />
-                  </Border>
+                <DataTemplate x:DataType="vm:PageRowViewModel">
+                  <ItemsControl ItemsSource="{Binding Pages}" Margin="{Binding LeadingMargin}" HorizontalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PageViewModel">
+                        <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" VerticalAlignment="Top"
+                                Background="White" BoxShadow="0 8 30 0 #90000000">
+                          <c:PageView Page="{Binding}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

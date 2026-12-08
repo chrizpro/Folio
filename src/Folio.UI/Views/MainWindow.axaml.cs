@@ -80,6 +80,11 @@ public partial class MainWindow : Window
                 _viewModel.StopReadingCommand.Execute(null);
                 e.Handled = true;
             }
+            else if (_document is { ReadingMode: Viewing.ReadingMode.Page } && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift
+                     && IsViewerFocus())
+            {
+                e.Handled = PageModeKey(e.Key, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+            }
         }, RoutingStrategies.Tunnel);
 
         ThumbList.SelectionChanged += OnThumbSelectionChanged;
@@ -369,9 +374,52 @@ public partial class MainWindow : Window
         }, DispatcherPriority.Background);
     }
 
+    /// <summary>True when keys should drive the page viewer (focus is on it, or on nothing that takes keys).</summary>
+    private bool IsViewerFocus() => FocusManager?.GetFocusedElement() switch
+    {
+        null => true,
+        Visual v => v == PageScroller || v.GetVisualAncestors().Contains(PageScroller) || v == this,
+        _ => false,
+    };
+
+    /// <summary>Page mode keys: Page Down / Space / → turn forward, Page Up / Shift+Space / ← back, ↓ ↑ scroll within.</summary>
+    private bool PageModeKey(Key key, bool shift)
+    {
+        if (_document is null) return false;
+        switch (key)
+        {
+            case Key.PageDown or Key.Right:
+            case Key.Space when !shift:
+                _document.NextPage();
+                return true;
+            case Key.PageUp or Key.Left:
+            case Key.Space when shift:
+                _document.PreviousPage();
+                return true;
+            case Key.Down:
+                return _document.WheelInPageMode(0.75);
+            case Key.Up:
+                return _document.WheelInPageMode(-0.75);
+            case Key.Home:
+                _document.FirstPage();
+                return true;
+            case Key.End:
+                _document.LastPage();
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void OnViewerWheel(object? sender, PointerWheelEventArgs e)
     {
-        if (_document is null || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (_document is null) return;
+        // Page mode: the wheel scrolls within the page, then turns it.
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (e.Delta.Y != 0 && _document.WheelInPageMode(-e.Delta.Y)) e.Handled = true;
+            return;
+        }
         if (e.Delta.Y > 0) _document.ZoomIn();
         else if (e.Delta.Y < 0) _document.ZoomOut();
         e.Handled = true;

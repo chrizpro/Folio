@@ -150,6 +150,18 @@ public sealed class ScreenshotTests
         await Shot("15-zoom-menu.png");
         zoomMenu.Flyout!.Hide();
 
+        // Reading modes.
+        vm.IsViewTab = true;
+        vm.SetReadingModeCommand.Execute("Book");
+        vm.ActiveDocument!.FitPage();
+        vm.ActiveDocument!.GoToPage(3);
+        await Shot("16-book.png");
+        vm.SetReadingModeCommand.Execute("Page");
+        vm.ActiveDocument!.FitPage();
+        vm.ActiveDocument!.GoToPage(4);
+        await Shot("17-page.png");
+        vm.SetReadingModeCommand.Execute("Continuous");
+
         // View tab (voice and speed slider) with outline sections picked for reading.
         vm.IsViewTab = true;
         vm.SpeechRate = 3;

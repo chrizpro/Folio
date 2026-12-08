@@ -33,6 +33,11 @@
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.35" />
     </Style>
+    <!-- The choice in force (reading mode). -->
+    <Style Selector="^.selected">
+      <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
+    </Style>
   </ControlTheme>
 
   <!-- Left rail: square icon toggles that pick the side panel. -->

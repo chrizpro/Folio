@@ -62,3 +62,16 @@ public sealed class SignatureViewModel(SignatureInfo info)
     public bool IsWarning => Info.Status is SignatureStatus.ValidUntrusted or SignatureStatus.Modified or SignatureStatus.Unknown;
     public bool IsBad => Info.Status == SignatureStatus.Invalid;
 }
+
+/// <summary>A row of the viewer: one page, or a two-page spread in book mode.</summary>
+public sealed partial class PageRowViewModel(IReadOnlyList<PageViewModel> pages) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    public IReadOnlyList<PageViewModel> Pages { get; } = pages;
+
+    /// <summary>Empty space before the first page (a book's cover sits where a right-hand page goes).</summary>
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(LeadingMargin))]
+    private double _leadingSpace;
+
+    public Avalonia.Thickness LeadingMargin => new(LeadingSpace, 0, 0, 0);
+}
