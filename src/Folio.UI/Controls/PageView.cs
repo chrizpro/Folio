@@ -1,0 +1,247 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Folio.ViewModels;
+
+namespace Folio.Controls;
+
+/// <summary>
+/// Draws one page: renders it through PDFium at the control's real pixel size when it is on screen, keeps the
+/// last bitmap (scaled) while a sharper one is on its way, and paints search matches on top.
+/// </summary>
+public sealed class PageView : Control
+{
+    /// <summary>Upper bound on a single page bitmap, so very high zoom doesn't exhaust memory (≈ 96 MB).</summary>
+    private const long MaxPixels = 24_000_000;
+
+    public static readonly StyledProperty<PageViewModel?> PageProperty =
+        AvaloniaProperty.Register<PageView, PageViewModel?>(nameof(Page));
+
+    /// <summary>Thumbnails render whenever they are attached; the main view only renders pages in view.</summary>
+    public static readonly StyledProperty<bool> IsThumbnailProperty =
+        AvaloniaProperty.Register<PageView, bool>(nameof(IsThumbnail));
+
+    private static readonly IBrush Paper = Brushes.White;
+    private static readonly IBrush MatchBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xD8, 0x4D));
+    private static readonly IBrush ActiveMatchBrush = new SolidColorBrush(Color.FromArgb(0x88, 0x29, 0xD3, 0xEB));
+    private static readonly IPen ActiveMatchPen = new Pen(new SolidColorBrush(Color.FromRgb(0x13, 0x9A, 0xAD)), 1.5);
+    private static readonly IBrush PlacementBrush = new SolidColorBrush(Color.FromArgb(0x2A, 0x29, 0xD3, 0xEB));
+    private static readonly IPen PlacementPen = new Pen(new SolidColorBrush(Color.FromRgb(0x13, 0x9A, 0xAD)), 1.5, new DashStyle([4, 3], 0));
+
+    private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    private PageViewModel? _subscribed;
+    private WriteableBitmap? _bitmap;
+    private int _bitmapVersion = -1;
+    private PixelSize _pendingSize;
+    private CancellationTokenSource? _cts;
+
+    static PageView()
+    {
+        ClipToBoundsProperty.OverrideDefaultValue<PageView>(true);
+    }
+
+    public PageView()
+    {
+        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        _debounce.Tick += (_, _) =>
+        {
+            _debounce.Stop();
+            StartRender();
+        };
+    }
+
+    public PageViewModel? Page
+    {
+        get => GetValue(PageProperty);
+        set => SetValue(PageProperty, value);
+    }
+
+    public bool IsThumbnail
+    {
+        get => GetValue(IsThumbnailProperty);
+        set => SetValue(IsThumbnailProperty, value);
+    }
+
+    /// <summary>True once a bitmap for the current page and version is showing (used by tests).</summary>
+    internal bool HasCurrentRender => _bitmap is not null && Page is { } p && _bitmapVersion == p.RenderVersion;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == PageProperty)
+        {
+            if (_subscribed is not null) _subscribed.PropertyChanged -= OnPagePropertyChanged;
+            _subscribed = Page;
+            if (_subscribed is not null && IsAttached) _subscribed.PropertyChanged += OnPagePropertyChanged;
+            Release();
+            Schedule();
+        }
+        else if (change.Property == BoundsProperty || change.Property == IsThumbnailProperty)
+        {
+            Schedule();
+        }
+    }
+
+    private bool IsAttached => VisualRoot is not null;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_subscribed is not null)
+        {
+            _subscribed.PropertyChanged -= OnPagePropertyChanged;
+            _subscribed.PropertyChanged += OnPagePropertyChanged;
+        }
+        Schedule();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_subscribed is not null) _subscribed.PropertyChanged -= OnPagePropertyChanged;
+        Release();
+    }
+
+    private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(PageViewModel.IsInView):
+            case nameof(PageViewModel.RenderVersion):
+                Schedule();
+                break;
+            case nameof(PageViewModel.Highlights):
+            case nameof(PageViewModel.ActiveHighlight):
+            case nameof(PageViewModel.PlacementRect):
+                InvalidateVisual();
+                break;
+        }
+    }
+
+    private bool ShouldRender => Page is not null && IsAttached && (IsThumbnail || Page.IsInView)
+                                 && Bounds.Width >= 1 && Bounds.Height >= 1;
+
+    private void Schedule()
+    {
+        if (!ShouldRender)
+        {
+            // Pages scrolled well away give their memory back; they'll render again when they return.
+            if (!IsThumbnail && Page is { IsInView: false }) Release();
+            return;
+        }
+
+        var size = TargetPixelSize();
+        if (_bitmap is not null && _bitmapVersion == Page!.RenderVersion && _bitmap.PixelSize == size) return;
+        if (_cts is not null && _pendingSize == size) return; // already rendering this
+
+        _debounce.Stop();
+        // First paint immediately; zoom/resize changes wait for the gesture to settle.
+        if (_bitmap is null || _bitmapVersion != Page!.RenderVersion) StartRender();
+        else _debounce.Start();
+    }
+
+    private PixelSize TargetPixelSize()
+    {
+        var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        double w = Math.Max(1, Math.Ceiling(Bounds.Width * scaling));
+        double h = Math.Max(1, Math.Ceiling(Bounds.Height * scaling));
+        if (w * h > MaxPixels)
+        {
+            var f = Math.Sqrt(MaxPixels / (w * h));
+            w = Math.Max(1, Math.Floor(w * f));
+            h = Math.Max(1, Math.Floor(h * f));
+        }
+        return new PixelSize((int)w, (int)h);
+    }
+
+    private async void StartRender()
+    {
+        if (!ShouldRender) return;
+        _cts?.Cancel();
+        var cts = _cts = new CancellationTokenSource();
+        var page = Page!;
+        var version = page.RenderVersion;
+        var size = _pendingSize = TargetPixelSize();
+        try
+        {
+            var rendered = await page.RenderAsync(size.Width, size.Height, cts.Token);
+            if (cts.IsCancellationRequested || !ReferenceEquals(page, Page) || version != page.RenderVersion) return;
+
+            var bitmap = new WriteableBitmap(new PixelSize(rendered.Width, rendered.Height), new Vector(96, 96),
+                PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using (var buffer = bitmap.Lock())
+            {
+                if (buffer.RowBytes == rendered.Stride)
+                {
+                    Marshal.Copy(rendered.Pixels, 0, buffer.Address, rendered.Stride * rendered.Height);
+                }
+                else
+                {
+                    var row = Math.Min(buffer.RowBytes, rendered.Stride);
+                    for (var y = 0; y < rendered.Height; y++)
+                        Marshal.Copy(rendered.Pixels, y * rendered.Stride, buffer.Address + y * buffer.RowBytes, row);
+                }
+            }
+
+            var old = _bitmap;
+            _bitmap = bitmap;
+            _bitmapVersion = version;
+            old?.Dispose();
+            InvalidateVisual();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+            // The document closed while this page was queued.
+        }
+        catch (Exception)
+        {
+            // A broken page stays blank paper rather than taking the viewer down.
+        }
+        finally
+        {
+            if (ReferenceEquals(_cts, cts)) _cts = null;
+        }
+    }
+
+    private void Release()
+    {
+        _debounce.Stop();
+        _cts?.Cancel();
+        _cts = null;
+        if (_bitmap is null) return;
+        _bitmap.Dispose();
+        _bitmap = null;
+        _bitmapVersion = -1;
+        InvalidateVisual();
+    }
+
+    public override void Render(DrawingContext context)
+    {
+        var bounds = new Rect(Bounds.Size);
+        context.FillRectangle(Paper, bounds);
+        if (_bitmap is not null)
+            context.DrawImage(_bitmap, new Rect(0, 0, _bitmap.PixelSize.Width, _bitmap.PixelSize.Height), bounds);
+
+        if (Page is not { } page) return;
+        var points = page.DisplaySizePoints;
+        var sx = bounds.Width / points.Width;
+        var sy = bounds.Height / points.Height;
+        if (page.PlacementRect is { } box)
+            context.DrawRectangle(PlacementBrush, PlacementPen, new Rect(box.X * sx, box.Y * sy, box.Width * sx, box.Height * sy));
+        for (var i = 0; i < page.Highlights.Count; i++)
+        {
+            var r = page.Highlights[i];
+            var rect = new Rect(r.X * sx, r.Y * sy, r.Width * sx, r.Height * sy).Inflate(1);
+            if (i == page.ActiveHighlight) context.DrawRectangle(ActiveMatchBrush, ActiveMatchPen, rect);
+            else context.FillRectangle(MatchBrush, rect);
+        }
+    }
+}

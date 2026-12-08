@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Headless UI tests: drive MainWindow and its view models with the real PDF engines. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Folio.UITests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Folio.UI\Folio.UI.csproj" />
+    <!-- Hand-written test PDFs, shared with the engine tests. -->
+    <Compile Include="..\Folio.Pdf.Tests\MiniPdf.cs" Link="MiniPdf.cs" />
+    <Compile Include="..\Folio.Pdf.Tests\TestAssets.cs" Link="TestAssets.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,330 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Folio.Controls;
+using Folio.Documents;
+using Folio.ViewModels;
+
+namespace Folio.Views;
+
+public partial class MainWindow : Window
+{
+    private MainWindowViewModel? _viewModel;
+    private DocumentViewModel? _document;
+    private bool _syncingThumbs;
+    private bool _closeConfirmed;
+    private PageView? _placingOn;
+    private Point _placeStart;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        PageScroller.ScrollChanged += OnScrollChanged;
+        PageScroller.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ScrollViewer.ViewportProperty) PushViewport();
+        };
+        // Tunnel so Ctrl+wheel zooms before the ScrollViewer scrolls.
+        PageScroller.AddHandler(PointerWheelChangedEvent, OnViewerWheel, RoutingStrategies.Tunnel);
+
+        // Drawing a signature box on a page (Sign tab → Place signature).
+        PageList.AddHandler(PointerPressedEvent, OnPagePointerPressed, RoutingStrategies.Tunnel);
+        PageList.AddHandler(PointerMovedEvent, OnPagePointerMoved, RoutingStrategies.Tunnel);
+        PageList.AddHandler(PointerReleasedEvent, OnPagePointerReleased, RoutingStrategies.Tunnel);
+        PageList.AddHandler(PointerCaptureLostEvent, (_, _) => EndPlacementDrag(), RoutingStrategies.Bubble);
+
+        // The zoom box applies on Enter (key binding) or when focus leaves it, and selects all on entry.
+        ZoomBox.GotFocus += (_, _) => ZoomBox.SelectAll();
+        ZoomBox.LostFocus += (_, _) =>
+        {
+            if (DataContext is MainWindowViewModel vm && vm.ApplyZoomEntryCommand.CanExecute(null)) vm.ApplyZoomEntryCommand.Execute(null);
+        };
+        AngleBox.GotFocus += (_, _) => AngleBox.SelectAll();
+
+        // Chat box: Enter sends, Shift+Enter starts a new line.
+        ChatBox.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Enter || e.KeyModifiers.HasFlag(KeyModifiers.Shift) || DataContext is not MainWindowViewModel vm) return;
+            e.Handled = true;
+            if (vm.AskAssistantCommand.CanExecute(null)) vm.AskAssistantCommand.Execute(null);
+        }, RoutingStrategies.Tunnel);
+
+        ThumbList.SelectionChanged += OnThumbSelectionChanged;
+        OutlineTree.SelectionChanged += OnOutlineSelectionChanged;
+
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    private void ScrollChatToEnd() =>
+        Dispatcher.UIThread.Post(() => ChatScroller.ScrollToEnd(), DispatcherPriority.Background);
+
+    private void FocusChat() =>
+        Dispatcher.UIThread.Post(() => ChatBox.Focus(), DispatcherPriority.Background);
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.SearchFocusRequested -= FocusSearch;
+            _viewModel.ChatChanged -= ScrollChatToEnd;
+            _viewModel.ChatFocusRequested -= FocusChat;
+        }
+        _viewModel = DataContext as MainWindowViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.SearchFocusRequested += FocusSearch;
+            _viewModel.ChatChanged += ScrollChatToEnd;
+            _viewModel.ChatFocusRequested += FocusChat;
+        }
+        AttachDocument(_viewModel?.ActiveDocument);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.ActiveDocument)) AttachDocument(_viewModel?.ActiveDocument);
+        if (e.PropertyName == nameof(MainWindowViewModel.IsPlacingSignature))
+            PageList.Cursor = _viewModel?.IsPlacingSignature == true ? new Cursor(StandardCursorType.Cross) : null;
+    }
+
+    // ---- Signature placement -------------------------------------------------------------------------------
+
+    private static PageView? PageViewAt(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<PageView>().FirstOrDefault(v => !v.IsThumbnail && v.Page is not null);
+
+    /// <summary>Converts a point on a page view to page points (display orientation).</summary>
+    private static (double X, double Y) ToPoints(PageView view, Point p)
+    {
+        var size = view.Page!.DisplaySizePoints;
+        return (p.X * size.Width / Math.Max(1, view.Bounds.Width), p.Y * size.Height / Math.Max(1, view.Bounds.Height));
+    }
+
+    private void OnPagePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_viewModel is not { IsPlacingSignature: true } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (PageViewAt(e.Source) is not { } view) return;
+        _placingOn = view;
+        _placeStart = e.GetPosition(view);
+        e.Pointer.Capture(PageList);
+        UpdatePlacement(e.GetPosition(view));
+        e.Handled = true;
+    }
+
+    private void OnPagePointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_placingOn is null) return;
+        UpdatePlacement(e.GetPosition(_placingOn));
+        e.Handled = true;
+    }
+
+    private async void OnPagePointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_placingOn is not { Page: { } page } view || _viewModel is null) return;
+        var box = PlacementBox(view, e.GetPosition(view));
+        _placingOn = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
+        page.PlacementRect = box;
+        await _viewModel.SignAtAsync(page, box);
+    }
+
+    private void EndPlacementDrag()
+    {
+        if (_placingOn?.Page is { } page && _viewModel is { IsBusy: false }) page.PlacementRect = null;
+        _placingOn = null;
+    }
+
+    private void UpdatePlacement(Point current)
+    {
+        if (_placingOn?.Page is not { } page) return;
+        var (x0, y0) = ToPoints(_placingOn, _placeStart);
+        var (x1, y1) = ToPoints(_placingOn, current);
+        page.PlacementRect = new PageRect(Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+    }
+
+    private PageRect PlacementBox(PageView view, Point end)
+    {
+        var (x0, y0) = ToPoints(view, _placeStart);
+        var (x1, y1) = ToPoints(view, end);
+        return MainWindowViewModel.PlacementBox(view.Page!.DisplaySizePoints, x0, y0, x1, y1);
+    }
+
+    /// <summary>Follows the active document: its scroll requests, current page and remembered scroll position.</summary>
+    private void AttachDocument(DocumentViewModel? document)
+    {
+        if (ReferenceEquals(document, _document)) return;
+        if (_document is not null)
+        {
+            _document.ScrollRequested -= OnScrollRequested;
+            _document.PropertyChanged -= OnDocumentPropertyChanged;
+            _document.ScrollOffsetX = PageScroller.Offset.X;
+        }
+        _document = document;
+        if (document is null) return;
+
+        document.ScrollRequested += OnScrollRequested;
+        document.PropertyChanged += OnDocumentPropertyChanged;
+        var restore = new Vector(document.ScrollOffsetX, document.ScrollOffsetY);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(_document, document)) return;
+            PushViewport(force: true);
+            PageScroller.Offset = restore;
+            document.UpdateScroll(restore.Y);
+            SyncThumbnailSelection();
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnDocumentPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentViewModel.CurrentPageIndex)) SyncThumbnailSelection();
+    }
+
+    private void PushViewport(bool force = false)
+    {
+        if (_document is null) return;
+        var viewport = PageScroller.Viewport;
+        if (viewport.Width <= 0 && !force) return;
+        _document.SetViewport(viewport.Width, viewport.Height);
+    }
+
+    private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        _document?.UpdateScroll(PageScroller.Offset.Y);
+        if (e.ViewportDelta != default) PushViewport();
+    }
+
+    private DispatcherTimer? _glide;
+
+    private void OnScrollRequested(double offsetY, bool animate)
+    {
+        _glide?.Stop();
+        _glide = null;
+        // Wait for layout so the extent already reflects new page sizes (after a zoom or rotation).
+        Dispatcher.UIThread.Post(() =>
+        {
+            var from = PageScroller.Offset.Y;
+            if (!animate || Math.Abs(offsetY - from) < 1)
+            {
+                PageScroller.Offset = new Vector(PageScroller.Offset.X, offsetY);
+                return;
+            }
+            // A short ease-out glide, so a moved page is seen travelling to its new place.
+            var started = DateTime.UtcNow;
+            const double duration = 280;
+            var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(15), DispatcherPriority.Render, (_, _) => { });
+            timer.Tick += (_, _) =>
+            {
+                var t = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / duration);
+                var eased = 1 - Math.Pow(1 - t, 3);
+                PageScroller.Offset = new Vector(PageScroller.Offset.X, from + (offsetY - from) * eased);
+                if (t >= 1)
+                {
+                    timer.Stop();
+                    if (ReferenceEquals(_glide, timer)) _glide = null;
+                }
+            };
+            _glide = timer;
+            timer.Start();
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnViewerWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (_document is null || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (e.Delta.Y > 0) _document.ZoomIn();
+        else if (e.Delta.Y < 0) _document.ZoomOut();
+        e.Handled = true;
+    }
+
+    // ---- Thumbnails, outline -------------------------------------------------------------------------------
+
+    private void OnThumbSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingThumbs || _document is null) return;
+        var selected = ThumbList.SelectedItems?.OfType<PageViewModel>().ToList() ?? [];
+        _document.SetSelection(selected);
+        // A plain click on one thumbnail navigates; Ctrl/Shift multi-select only selects.
+        if (selected.Count == 1 && e.AddedItems.Count == 1 && e.AddedItems[0] is PageViewModel page)
+        {
+            var position = _document.Pages.IndexOf(page);
+            if (position >= 0 && position != _document.CurrentPageIndex) _document.GoToPage(position);
+        }
+    }
+
+    /// <summary>Keeps the strip's highlight on the page being read, unless several pages are selected.</summary>
+    private void SyncThumbnailSelection()
+    {
+        if (_document?.CurrentPage is not { } page || (ThumbList.SelectedItems?.Count ?? 0) > 1) return;
+        if (ReferenceEquals(ThumbList.SelectedItem, page)) return;
+        _syncingThumbs = true;
+        try
+        {
+            ThumbList.SelectedItem = page;
+            ThumbList.ScrollIntoView(page);
+            _document.SetSelection([]);
+        }
+        finally
+        {
+            _syncingThumbs = false;
+        }
+    }
+
+    private void OnOutlineSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (OutlineTree.SelectedItem is OutlineNodeViewModel { SourcePageIndex: >= 0 } node)
+            _document?.GoToSourcePage(node.SourcePageIndex);
+    }
+
+    private void FocusSearch() => Dispatcher.UIThread.Post(() =>
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }, DispatcherPriority.Background);
+
+    private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
+
+    // ---- Drag and drop, closing ----------------------------------------------------------------------------
+
+    private static List<string> DroppedPdfs(DragEventArgs e) =>
+        e.DataTransfer.TryGetFiles()?
+            .Select(f => f.TryGetLocalPath())
+            .OfType<string>()
+            .Where(p => p.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            .ToList() ?? [];
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DroppedPdfs(e).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        var files = DroppedPdfs(e);
+        e.Handled = true;
+        if (files.Count > 0 && _viewModel is not null) await _viewModel.OpenFilesAsync(files);
+    }
+
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closeConfirmed || _viewModel is not { HasUnsavedChanges: true }) return;
+        e.Cancel = true;
+        var names = string.Join(", ", _viewModel.Documents.Where(d => d.IsModified).Select(d => d.FileName));
+        if (await new Services.DialogService(() => this).ConfirmAsync("Quit without saving?",
+                $"These files have unsaved page changes: {names}.", "Quit"))
+        {
+            _closeConfirmed = true;
+            Close();
+        }
+    }
+}

@@ -1,0 +1,9 @@
+* text=auto
+*.cs text eol=crlf
+*.axaml text eol=crlf
+*.csproj text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.pfx binary

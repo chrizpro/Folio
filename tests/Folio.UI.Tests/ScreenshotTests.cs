@@ -1,0 +1,125 @@
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Folio.Documents;
+using Folio.Pdf.Signing;
+using Folio.PdfTests;
+using Folio.Services;
+using Folio.ViewModels;
+using Folio.Views;
+
+namespace Folio.UITests;
+
+/// <summary>
+/// Saves PNGs of the main window for design review. Runs only when FOLIO_SCREENSHOT_DIR is set
+/// (and FOLIO_SCREENSHOT_PDF names the file to show).
+/// </summary>
+public sealed class ScreenshotTests
+{
+    [AvaloniaFact]
+    public async Task Capture_main_window()
+    {
+        var outDir = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_DIR");
+        var pdf = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_PDF");
+        if (string.IsNullOrEmpty(outDir) || string.IsNullOrEmpty(pdf)) return;
+        Directory.CreateDirectory(outDir);
+
+        var certificates = new FakeCertificates();
+        certificates.Available.Add(SystemCertificateStore.Describe(TestAssets.Certificate("DOE.JANE.A.1234567890")) with { IsSmartCard = true });
+        var dialogs = new FakeDialogs();
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault() with { Certificates = certificates }, dialogs);
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 880 };
+        window.Show();
+        await vm.OpenFilesAsync([pdf]);
+
+        async Task Shot(string name)
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                window.UpdateLayout();
+                await Task.Delay(15);
+            }
+            window.CaptureRenderedFrame()?.Save(Path.Combine(outDir, name));
+        }
+
+        await Shot("1-home.png");
+
+        vm.IsOrganizeTab = true;
+        var doc = vm.ActiveDocument!;
+        doc.SearchText = "revenue";
+        await doc.SearchCommand.ExecuteAsync(null);
+        vm.IsSearchPanel = true;
+        await Shot("2-organize-search.png");
+
+        vm.IsCreateTab = true;
+        vm.IsPagesPanel = true;
+        await Shot("3-create.png");
+
+        vm.IsSignTab = true;
+        await Shot("4-sign.png");
+        dialogs.SaveAnswers.Enqueue(Path.Combine(outDir, "signed.pdf"));
+        await vm.ActiveDocument!.LoadSignaturesAsync();
+        var page = vm.ActiveDocument!.Pages[0];
+        var size = page.DisplaySizePoints;
+        await vm.SignAtAsync(page, new PageRect(size.Width - 290, size.Height - 130, 230, 72));
+        vm.ActiveDocument!.FitPage();
+        vm.ActiveDocument!.GoToPage(0);
+        for (var i = 0; i < 200 && vm.ActiveDocument!.IsCheckingSignatures; i++) await Task.Delay(20);
+        await Shot("5-signed.png");
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Capture_assistant_and_page_tools()
+    {
+        var outDir = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_DIR");
+        var pdf = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_PDF");
+        if (string.IsNullOrEmpty(outDir) || string.IsNullOrEmpty(pdf)) return;
+        Directory.CreateDirectory(outDir);
+
+        var assistant = new FakeAssistant();
+        assistant.Replies.Enqueue(() => """
+            The book explains pips and how their value depends on trade size on (p. 26). Lot sizes are covered just before, on p. 25.
+
+            ```folio
+            {"command":"goto","page":26}
+            ```
+            """);
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault() with { Assistant = assistant }, new FakeDialogs());
+        var window = new MainWindow { DataContext = vm, Width = 1500, Height = 900 };
+        window.Show();
+        await vm.OpenFilesAsync([pdf]);
+
+        async Task Shot(string name)
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                window.UpdateLayout();
+                await Task.Delay(15);
+            }
+            window.CaptureRenderedFrame()?.Save(Path.Combine(outDir, name));
+        }
+
+        vm.IsAssistantOpen = true;
+        await Shot("6-assistant-empty.png");
+        vm.ChatInput = "Where does it explain what a pip is? Take me there.";
+        await vm.AskAssistantCommand.ExecuteAsync(null);
+        vm.ActiveDocument!.FitWidth();
+        await Shot("7-assistant-answer.png");
+
+        vm.IsAssistantOpen = false;
+        vm.IsOrganizeTab = true;
+        vm.PageAngle = "15";
+        await vm.RotateCurrentPageCommand.ExecuteAsync(null);
+        vm.ActiveDocument!.FitPage();
+        vm.ZoomEntry = "60%";
+        vm.ApplyZoomEntryCommand.Execute(null);
+        await Shot("8-organize-angle.png");
+        window.Close();
+    }
+}

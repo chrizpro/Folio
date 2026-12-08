@@ -1,0 +1,103 @@
+# Folio
+
+A lightweight PDF workbench for Windows, macOS and Linux, built with C# and Avalonia 11: view, search and
+organize PDFs. The look follows mockup B ("Workbench"): dark chrome, a ribbon of command tabs, a left rail
+with Pages / Outline / Search, a document inspector on the right.
+
+## Layout
+
+| Project | What it holds |
+| --- | --- |
+| `src/Folio.Core` | Engine-neutral model: `IPdfEngine`/`IPdfDocument`, `IPdfWriter`, `IPdfComposer` + `PageSetup`/`TextMarkup` (creating PDFs), `IPdfSigner`/`ICertificateStore` (signing), `PagePlan`, `PageRangeParser`, zoom and page-stack layout math, `SerialWorkQueue`. No UI, no PDF library. |
+| `src/Folio.Pdf` | The engines: `PdfiumEngine` (rendering, search, outline, metadata, signature checking via PDFiumCore), `PdfSharpWriter` (save, extract, combine, split), `PdfSharpComposer` (blank, pictures, text/Markdown, insert, page numbers, watermark), `PdfSharpSigner` + `SystemCertificateStore` (CAC/PIV and .pfx signing), `SystemFontResolver`. |
+| `src/Folio.UI` | Avalonia app: `App`, `MainWindow`, view models (CommunityToolkit.Mvvm), `PageView` (lazy page rendering), themes and icons. |
+| `src/Folio.Desktop` | Desktop entry point (`Folio.exe`). Debug builds include the inspector (Ctrl+Shift+F12). |
+| `tests/*` | xUnit: Core logic, the real engines against generated PDFs (`MiniPdf`), and headless UI tests that drive `MainWindow`. |
+
+## Commands
+
+```
+dotnet build Folio.slnx
+dotnet test Folio.slnx
+dotnet run --project src/Folio.Desktop -- "samples/Q3 Board Report.pdf"
+```
+
+Screenshots for design review (headless):
+
+```
+$env:FOLIO_SCREENSHOT_DIR = "$PWD/shots"; $env:FOLIO_SCREENSHOT_PDF = "$PWD/samples/Q3 Board Report.pdf"
+dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
+```
+
+## How it works
+
+- PDFium is not thread-safe: every call holds `PdfiumEngine.Sync`, and page renders go through one
+  `SerialWorkQueue` thread, newest request first, so the page on screen wins while scrolling.
+- Files are loaded into memory, so they are never locked and Save can overwrite them in place.
+- Page edits (rotate, move, delete) are a `PagePlan` until Save; saving writes the plan with PDFsharp
+  (atomically, via a temp file) and reopens the result.
+- The viewer is a plain `StackPanel` of pages whose positions `PageStackLayout` computes exactly, so
+  "which page is on screen" and "scroll to page N" never depend on virtualization estimates.
+
+## Creating PDFs (Create tab)
+
+- **Blank**, **Pictures** (JPEG/PNG/BMP/GIF/TIFF, one per page) and **Text** (`.txt` kept line by line;
+  `.md` with headings, lists, quotes, code blocks and rules) open as new, unsaved tabs. Save asks where.
+- **Paper** and **Layout** (Portrait, Landscape, Auto = each picture's page turns to suit it) apply to new pages.
+- **Insert** a blank page, pictures or another PDF's pages after the current page; **Page numbers**
+  ("Page n of N") and **Watermark** stamp every page. These edits go to a private working copy in
+  `%TEMP%/Folio/working`; the real file changes only on Save.
+- Title, Author, Subject and Keywords are editable in the inspector and written on Save.
+- Text uses system fonts (Arial/Times/Consolas on Windows, Liberation or DejaVu on Linux) through `SystemFontResolver`.
+
+## Signing (Sign tab)
+
+- Folio lists the current user's certificates that have a private key and may sign. With a **CAC or PIV
+  card** inserted, Windows (or ActivClient) puts the card's certificates there, so they appear marked
+  *Smart card*; **Refresh** after inserting the card. **Load .pfx** signs with a certificate file instead.
+- **Place signature**: drag a box on a page (a click gives a 3 × 1 in box; Esc cancels). **Sign invisibly**
+  adds no visible block. Either way Folio asks where to save the signed copy, then switches to it.
+- The signature is a detached CMS (PKCS #7, SHA-256, `adbe.pkcs7.detached`) made by .NET's `SignedCms`
+  with the certificate's own key provider, so Windows shows the card's PIN prompt and the key never
+  leaves the card. Intermediate certificates are embedded so other readers can build the chain.
+- The **Signatures** panel checks every signature: the signed bytes, whether the file changed after signing,
+  and whether the signer's certificate is trusted here. CAC signatures read "signer not trusted" until the
+  DoD root certificates are installed (DISA InstallRoot).
+
+## Page tools
+
+- **Zoom box** (Home): type 150, 150%, 1.5x, `width` or `page` and press Enter.
+- **This page, degrees** (Organize): turns only the current page by any angle from -360 to 360 (clockwise).
+  Quarter turns are lossless; other angles redraw that page in the working copy, shrunk so no corner is cut off
+  (links and form fields on that page don't survive a tilt).
+- **Move up / down** glides the view after the moved page, so the reorder is visible even at high zoom.
+
+## Assistant (Ctrl+J)
+
+A chat panel on the right, backed by the **Codex CLI** (`codex exec`), using whatever account `codex login`
+signed in with. It summarizes the open PDF, answers questions with clickable page references, and can run
+Folio commands (go to, find, zoom, select, rotate, move, delete — after asking —, extract, insert blank page,
+page numbers, watermark, document properties). Commands change only the unsaved working copy.
+
+- Folio sends the document text in the prompt (Codex gets no file or shell access). Long documents send
+  the pages that best match the question; summaries send the start of every page.
+- Your `~/.codex/config.toml` is ignored so coding models and MCP servers don't get in the way; pick a model
+  with the ⚙ button in the panel (blank = Codex's default).
+- Scanned PDFs without a text layer have nothing for the assistant to read (no OCR yet).
+
+## Files PDFsharp can't parse
+
+Some PDFs open fine in viewers but use syntax PDFsharp (the writer) rejects. When that happens Folio has
+PDFium write a clean copy in memory and edits that instead; the file on disk is only read.
+
+## Known limits (next steps)
+
+- Signing writes a fresh copy, so signatures already in that file stop verifying (Folio warns first);
+  there's no incremental "sign again" yet. No timestamp server (RFC 3161) or long-term validation data.
+- Smart-card certificates are found through the Windows certificate store; on macOS/Linux use a .pfx file.
+
+- Saving drops the document outline (PDFsharp import doesn't carry bookmarks yet).
+- Search highlights assume pages without their own /Rotate.
+- Password-protected files report an error instead of asking for the password.
+- PDFiumCore ships natives for win-x64/x86, linux-x64 and osx-x64 only (no Apple Silicon/ARM yet).
+- Not yet built: annotations, form filling, printing, recent files, settings.

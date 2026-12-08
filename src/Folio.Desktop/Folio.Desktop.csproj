@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows/macOS/Linux desktop entry point. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Folio</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="AvaloniaControls.Inspector" Condition="'$(Configuration)' == 'Debug'" />
+    <ProjectReference Include="..\Folio.UI\Folio.UI.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,33 @@
+<!-- Workbench palette (mockup B): near-black chrome, graphite panels, one teal accent. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="FolioAccentColor">#29D3EB</Color>
+
+  <SolidColorBrush x:Key="FolioChromeBrush" Color="#0B0C0F" />
+  <SolidColorBrush x:Key="FolioWindowBrush" Color="#0F1114" />
+  <SolidColorBrush x:Key="FolioPanelBrush" Color="#14161A" />
+  <SolidColorBrush x:Key="FolioRibbonBrush" Color="#16181D" />
+  <SolidColorBrush x:Key="FolioRailBrush" Color="#121418" />
+  <SolidColorBrush x:Key="FolioCanvasBrush" Color="#1A1D22" />
+  <SolidColorBrush x:Key="FolioCardBrush" Color="#1C1F25" />
+  <SolidColorBrush x:Key="FolioBorderBrush" Color="#22262D" />
+  <SolidColorBrush x:Key="FolioBorderStrongBrush" Color="#2E333B" />
+  <SolidColorBrush x:Key="FolioHoverBrush" Color="#262A31" />
+
+  <SolidColorBrush x:Key="FolioTextBrush" Color="#E4E7EB" />
+  <SolidColorBrush x:Key="FolioTextMutedBrush" Color="#9AA2AC" />
+  <SolidColorBrush x:Key="FolioTextDimBrush" Color="#737B86" />
+
+  <SolidColorBrush x:Key="FolioAccentBrush" Color="{StaticResource FolioAccentColor}" />
+  <SolidColorBrush x:Key="FolioAccentSoftBrush" Color="#22303A" />
+  <SolidColorBrush x:Key="FolioAccentTextBrush" Color="#9BE7EE" />
+  <SolidColorBrush x:Key="FolioOnAccentBrush" Color="#06262B" />
+
+  <SolidColorBrush x:Key="FolioSuccessBrush" Color="#6EE7A8" />
+  <SolidColorBrush x:Key="FolioWarningBrush" Color="#F5A524" />
+  <SolidColorBrush x:Key="FolioDangerBrush" Color="#FF8FA3" />
+
+  <!-- Search matches drawn over pages. -->
+  <SolidColorBrush x:Key="FolioMatchBrush" Color="#66FFD84D" />
+  <SolidColorBrush x:Key="FolioActiveMatchBrush" Color="#9929D3EB" />
+</ResourceDictionary>

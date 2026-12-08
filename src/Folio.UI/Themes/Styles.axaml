@@ -1,0 +1,196 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:c="using:Folio.Controls"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="TextBlock.panelTitle">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextDimBrush}" />
+  </Style>
+
+  <!-- Vertical rule between ribbon groups. -->
+  <Style Selector="Border.ribbonRule">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource FolioBorderStrongBrush}" />
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioOnAccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="18,9" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#5FE0F1" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioOnAccentBrush}" />
+  </Style>
+
+  <Style Selector="Button.tabClose">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextDimBrush}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.tabClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
+  </Style>
+
+  <!-- Side-panel lists sit flat on the panel. -->
+  <Style Selector="ListBox.flat, TreeView.flat">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.flat ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.flat ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#283844" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
+  </Style>
+  <Style Selector="TreeView.flat TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+  </Style>
+  <Style Selector="ListBox.thumbs ListBoxItem">
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.thumbs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+  </Style>
+  <Style Selector="ListBox.thumbs ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#283844" />
+  </Style>
+  <Style Selector="ListBox.thumbs ListBoxItem:selected TextBlock.pageNumber">
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ListBox.thumbs ListBoxItem:selected Border.thumbFrame">
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioAccentBrush}" />
+  </Style>
+
+  <Style Selector="Menu">
+    <Setter Property="Height" Value="30" />
+  </Style>
+  <Style Selector="Menu > MenuItem">
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+  </Style>
+  <!-- Compact inputs that fit two rows in the ribbon. -->
+  <Style Selector="ComboBox.compact">
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Height" Value="27" />
+    <Setter Property="Padding" Value="8,0,4,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox.compact">
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="Height" Value="27" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <!-- The zoom readout doubles as an entry box: plain text until hovered or focused. -->
+  <Style Selector="TextBox.zoomBox">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="4,4" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="TextBox.zoomBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
+  </Style>
+  <!-- Assistant chat -->
+  <Style Selector="Border.chat">
+    <Setter Property="Background" Value="{DynamicResource FolioCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="11,9" />
+    <Setter Property="Margin" Value="0,0,28,10" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Border.chat.user">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Margin" Value="28,0,0,10" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+  <Style Selector="Border.chat.error">
+    <Setter Property="BorderBrush" Value="#C0564B" />
+  </Style>
+  <Style Selector="Border.chat.pending">
+    <Setter Property="Opacity" Value="0.7" />
+  </Style>
+  <Style Selector="Button.chip">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.ribbonLabel">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A tool button showing a mode that is on (placing a signature). -->
+  <Style Selector="c|ToolButton.active">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentTextBrush}" />
+  </Style>
+
+  <!-- Signature cards. -->
+  <Style Selector="Border.sigBadge">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="Background" Value="{DynamicResource FolioTextDimBrush}" />
+  </Style>
+  <Style Selector="Border.sigBadge.good">
+    <Setter Property="Background" Value="{DynamicResource FolioSuccessBrush}" />
+  </Style>
+  <Style Selector="Border.sigBadge.warn">
+    <Setter Property="Background" Value="{DynamicResource FolioWarningBrush}" />
+  </Style>
+  <Style Selector="Border.sigBadge.bad">
+    <Setter Property="Background" Value="{DynamicResource FolioDangerBrush}" />
+  </Style>
+  <Style Selector="TextBlock.sigStatus">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+  </Style>
+  <Style Selector="TextBlock.sigStatus.good">
+    <Setter Property="Foreground" Value="{DynamicResource FolioSuccessBrush}" />
+  </Style>
+  <Style Selector="TextBlock.sigStatus.warn">
+    <Setter Property="Foreground" Value="{DynamicResource FolioWarningBrush}" />
+  </Style>
+  <Style Selector="TextBlock.sigStatus.bad">
+    <Setter Property="Foreground" Value="{DynamicResource FolioDangerBrush}" />
+  </Style>
+</Styles>

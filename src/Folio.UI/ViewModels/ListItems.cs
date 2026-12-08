@@ -1,0 +1,62 @@
+using Folio.Documents;
+
+namespace Folio.ViewModels;
+
+public sealed class OutlineNodeViewModel(OutlineItem item)
+{
+    public string Title { get; } = string.IsNullOrWhiteSpace(item.Title) ? "(untitled)" : item.Title;
+
+    /// <summary>Target page in the file on disk, or -1.</summary>
+    public int SourcePageIndex { get; } = item.PageIndex;
+
+    public string PageLabel => SourcePageIndex >= 0 ? $"{SourcePageIndex + 1}" : "";
+
+    public IReadOnlyList<OutlineNodeViewModel> Children { get; } =
+        item.Children.Select(c => new OutlineNodeViewModel(c)).ToList();
+}
+
+public sealed class SearchResultViewModel(SearchHit hit, int matchOnPage)
+{
+    public SearchHit Hit { get; } = hit;
+
+    /// <summary>Which of the page's matches this is, to pick its highlight.</summary>
+    public int MatchOnPage { get; } = matchOnPage;
+
+    public string PageLabel => $"Page {Hit.PageIndex + 1}";
+
+    public string Snippet => Hit.Snippet;
+}
+
+public sealed record InfoRow(string Label, string Value);
+
+public sealed class SignatureViewModel(SignatureInfo info)
+{
+    public SignatureInfo Info { get; } = info;
+    public string Signer => Info.Signer;
+    public string Detail => Info.Detail;
+
+    public string Subtitle => string.Join(" · ", new[] { Info.SignedAt, Info.Issuer }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    public string Reason => string.IsNullOrWhiteSpace(Info.Reason) ? "" : $"Reason: {Info.Reason}";
+    public bool HasReason => Reason.Length > 0;
+
+    public string StatusText => Info.Status switch
+    {
+        SignatureStatus.Valid => "Valid",
+        SignatureStatus.ValidUntrusted => "Intact · signer not trusted",
+        SignatureStatus.Modified => "Changed after signing",
+        SignatureStatus.Invalid => "Invalid",
+        _ => "Can't check",
+    };
+
+    public string Glyph => Info.Status switch
+    {
+        SignatureStatus.Valid => "✓",
+        SignatureStatus.ValidUntrusted or SignatureStatus.Modified => "!",
+        SignatureStatus.Invalid => "✕",
+        _ => "?",
+    };
+
+    public bool IsGood => Info.Status == SignatureStatus.Valid;
+    public bool IsWarning => Info.Status is SignatureStatus.ValidUntrusted or SignatureStatus.Modified or SignatureStatus.Unknown;
+    public bool IsBad => Info.Status == SignatureStatus.Invalid;
+}

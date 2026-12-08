@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine-neutral document model: pages, outline, page ranges, zoom, commands. No UI, no PDF engine. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Folio.Core.Tests" />
+  </ItemGroup>
+</Project>

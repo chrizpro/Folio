@@ -1,0 +1,623 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Folio.ViewModels"
+        xmlns:c="using:Folio.Controls"
+        xmlns:sig="using:Folio.Signing"
+        mc:Ignorable="d" d:DesignWidth="1360" d:DesignHeight="860"
+        x:Class="Folio.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1360" Height="880" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource FolioWindowBrush}"
+        Foreground="{DynamicResource FolioTextBrush}"
+        FontSize="13"
+        DragDrop.AllowDrop="True">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+    <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
+    <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+Add" Command="{Binding ZoomInCommand}" />
+    <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding ZoomOutCommand}" />
+    <KeyBinding Gesture="Ctrl+D0" Command="{Binding FitPageCommand}" />
+    <KeyBinding Gesture="Ctrl+D1" Command="{Binding ActualSizeCommand}" />
+    <KeyBinding Gesture="Ctrl+D2" Command="{Binding FitWidthCommand}" />
+    <KeyBinding Gesture="Ctrl+F" Command="{Binding FindCommand}" />
+    <KeyBinding Gesture="Ctrl+J" Command="{Binding ToggleAssistantCommand}" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding NewBlankCommand}" />
+    <KeyBinding Gesture="Escape" Command="{Binding CancelPlacementCommand}" />
+    <KeyBinding Gesture="Ctrl+OemOpenBrackets" Command="{Binding RotateLeftCommand}" />
+    <KeyBinding Gesture="Ctrl+OemCloseBrackets" Command="{Binding RotateRightCommand}" />
+    <KeyBinding Gesture="Ctrl+PageDown" Command="{Binding NextPageCommand}" />
+    <KeyBinding Gesture="Ctrl+PageUp" Command="{Binding PreviousPageCommand}" />
+  </Window.KeyBindings>
+
+  <DockPanel>
+    <!-- Menu bar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource FolioChromeBrush}" Padding="6,0">
+      <Menu>
+        <MenuItem Header="_File">
+          <MenuItem Header="_New blank PDF" Command="{Binding NewBlankCommand}" InputGesture="Ctrl+N" />
+          <MenuItem Header="New from _pictures…" Command="{Binding CreateFromImagesCommand}" />
+          <MenuItem Header="New from _text or Markdown…" Command="{Binding CreateFromTextCommand}" />
+          <MenuItem Header="_Combine files…" Command="{Binding CombineFilesCommand}" />
+          <Separator />
+          <MenuItem Header="_Open…" Command="{Binding OpenCommand}" InputGesture="Ctrl+O" />
+          <Separator />
+          <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
+          <MenuItem Header="Save _as…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+          <MenuItem Header="_Close" Command="{Binding CloseCommand}" InputGesture="Ctrl+W" />
+          <Separator />
+          <MenuItem Header="E_xit" Click="OnExitClick" />
+        </MenuItem>
+        <MenuItem Header="_View">
+          <MenuItem Header="Zoom _in" Command="{Binding ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
+          <MenuItem Header="Zoom _out" Command="{Binding ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
+          <MenuItem Header="_Actual size" Command="{Binding ActualSizeCommand}" InputGesture="Ctrl+D1" />
+          <MenuItem Header="Fit _width" Command="{Binding FitWidthCommand}" InputGesture="Ctrl+D2" />
+          <MenuItem Header="Fit _page" Command="{Binding FitPageCommand}" InputGesture="Ctrl+D0" />
+          <Separator />
+          <MenuItem Header="_Sidebar" Command="{Binding ToggleSidebarCommand}" />
+          <MenuItem Header="_Inspector" Command="{Binding ToggleInspectorCommand}" />
+          <MenuItem Header="A_ssistant" Command="{Binding ToggleAssistantCommand}" InputGesture="Ctrl+J" />
+        </MenuItem>
+        <MenuItem Header="_Document">
+          <MenuItem Header="_First page" Command="{Binding FirstPageCommand}" />
+          <MenuItem Header="_Previous page" Command="{Binding PreviousPageCommand}" InputGesture="Ctrl+PageUp" />
+          <MenuItem Header="_Next page" Command="{Binding NextPageCommand}" InputGesture="Ctrl+PageDown" />
+          <MenuItem Header="_Last page" Command="{Binding LastPageCommand}" />
+          <Separator />
+          <MenuItem Header="Rotate _left" Command="{Binding RotateLeftCommand}" InputGesture="Ctrl+OemOpenBrackets" />
+          <MenuItem Header="Rotate _right" Command="{Binding RotateRightCommand}" InputGesture="Ctrl+OemCloseBrackets" />
+          <MenuItem Header="Move _up" Command="{Binding MoveUpCommand}" />
+          <MenuItem Header="Move _down" Command="{Binding MoveDownCommand}" />
+          <MenuItem Header="_Delete pages" Command="{Binding DeletePagesCommand}" />
+          <MenuItem Header="_Extract pages…" Command="{Binding ExtractPagesCommand}" />
+          <Separator />
+          <MenuItem Header="Insert _blank page" Command="{Binding InsertBlankPageCommand}" />
+          <MenuItem Header="Insert pi_ctures…" Command="{Binding InsertImagesCommand}" />
+          <MenuItem Header="Insert PDF pa_ges…" Command="{Binding InsertPdfCommand}" />
+          <MenuItem Header="Add page _numbers" Command="{Binding AddPageNumbersCommand}" />
+          <MenuItem Header="Add _watermark" Command="{Binding AddWatermarkCommand}" />
+          <Separator />
+          <MenuItem Header="_Find…" Command="{Binding FindCommand}" InputGesture="Ctrl+F" />
+        </MenuItem>
+        <MenuItem Header="_Sign">
+          <MenuItem Header="_Place signature…" Command="{Binding PlaceSignatureCommand}" />
+          <MenuItem Header="Sign _invisibly…" Command="{Binding SignInvisiblyCommand}" />
+          <MenuItem Header="_Signatures" Command="{Binding ShowSignaturesCommand}" />
+          <Separator />
+          <MenuItem Header="_Refresh certificates" Command="{Binding RefreshCertificatesCommand}" />
+          <MenuItem Header="_Load certificate file…" Command="{Binding LoadCertificateFileCommand}" />
+        </MenuItem>
+        <MenuItem Header="_Help">
+          <MenuItem Header="_About Folio" Command="{Binding AboutCommand}" />
+        </MenuItem>
+      </Menu>
+    </Border>
+
+    <!-- Ribbon -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource FolioRibbonBrush}"
+            BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="0,0,0,1">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="12,0" Height="34">
+          <RadioButton Theme="{StaticResource RibbonTab}" GroupName="ribbon" Content="Home" IsChecked="{Binding IsHomeTab}" />
+          <RadioButton Theme="{StaticResource RibbonTab}" GroupName="ribbon" Content="Create" IsChecked="{Binding IsCreateTab}" />
+          <RadioButton Theme="{StaticResource RibbonTab}" GroupName="ribbon" Content="Organize" IsChecked="{Binding IsOrganizeTab}" />
+          <RadioButton Theme="{StaticResource RibbonTab}" GroupName="ribbon" Content="Sign" IsChecked="{Binding IsSignTab}" />
+          <RadioButton Theme="{StaticResource RibbonTab}" GroupName="ribbon" Content="View" IsChecked="{Binding IsViewTab}" />
+        </StackPanel>
+
+        <Panel Height="66" Margin="12,2,12,4">
+          <!-- Home -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsHomeTab}">
+            <c:ToolButton Icon="{StaticResource Icon.Open}" Label="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Open a PDF (Ctrl+O)" />
+            <c:ToolButton Icon="{StaticResource Icon.Save}" Label="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save page changes (Ctrl+S)" />
+            <c:ToolButton Icon="{StaticResource Icon.SaveAs}" Label="Save as" Command="{Binding SaveAsCommand}" ToolTip.Tip="Save a copy (Ctrl+Shift+S)" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.ZoomOut}" Label="Zoom out" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Ctrl+−" />
+            <TextBox x:Name="ZoomBox" Classes="zoomBox" Text="{Binding ZoomEntry}" Width="64" VerticalAlignment="Center"
+                     ToolTip.Tip="Type a zoom (150, 150%, 1.5x, width or page) and press Enter">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding ApplyZoomEntryCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <c:ToolButton Icon="{StaticResource Icon.ZoomIn}" Label="Zoom in" Command="{Binding ZoomInCommand}" ToolTip.Tip="Ctrl+=" />
+            <c:ToolButton Icon="{StaticResource Icon.ActualSize}" Label="Actual" Command="{Binding ActualSizeCommand}" ToolTip.Tip="Actual size (Ctrl+1)" />
+            <c:ToolButton Icon="{StaticResource Icon.FitWidth}" Label="Fit width" Command="{Binding FitWidthCommand}" ToolTip.Tip="Ctrl+2" />
+            <c:ToolButton Icon="{StaticResource Icon.FitPage}" Label="Fit page" Command="{Binding FitPageCommand}" ToolTip.Tip="Ctrl+0" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Previous}" Label="Previous" Command="{Binding PreviousPageCommand}" ToolTip.Tip="Previous page (Ctrl+PgUp)" />
+            <c:ToolButton Icon="{StaticResource Icon.Next}" Label="Next" Command="{Binding NextPageCommand}" ToolTip.Tip="Next page (Ctrl+PgDn)" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Search}" Label="Find" Command="{Binding FindCommand}" ToolTip.Tip="Find text (Ctrl+F)" />
+            <c:ToolButton Icon="{StaticResource Icon.Assistant}" Label="Ask AI" Command="{Binding ToggleAssistantCommand}"
+                          ToolTip.Tip="Ask the assistant to summarize, find things or run Folio commands (Ctrl+J)" />
+          </StackPanel>
+
+          <!-- Organize -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsOrganizeTab}">
+            <c:ToolButton Icon="{StaticResource Icon.RotateLeft}" Label="Rotate left" Command="{Binding RotateLeftCommand}" ToolTip.Tip="Selected pages, or the current page (Ctrl+[)" />
+            <c:ToolButton Icon="{StaticResource Icon.RotateRight}" Label="Rotate right" Command="{Binding RotateRightCommand}" ToolTip.Tip="Selected pages, or the current page (Ctrl+])" />
+            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="6,0,2,0">
+              <TextBlock Classes="caption" Text="This page, degrees" />
+              <TextBox x:Name="AngleBox" Classes="compact" Text="{Binding PageAngle}" Width="84" Watermark="-360 to 360"
+                       ToolTip.Tip="Any angle from -360 to 360; positive turns clockwise. Quarter turns are lossless; other angles redraw the page.">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding RotateCurrentPageCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+            </StackPanel>
+            <c:ToolButton Icon="{StaticResource Icon.RotateRight}" Label="Rotate page" Command="{Binding RotateCurrentPageCommand}"
+                          ToolTip.Tip="Turn just the current page by the angle at left" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.MoveUp}" Label="Move up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move selected pages one place earlier" />
+            <c:ToolButton Icon="{StaticResource Icon.MoveDown}" Label="Move down" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move selected pages one place later" />
+            <c:ToolButton Icon="{StaticResource Icon.Delete}" Label="Delete" Command="{Binding DeletePagesCommand}" ToolTip.Tip="Remove selected pages (Delete in the page strip)" />
+            <c:ToolButton Icon="{StaticResource Icon.Extract}" Label="Extract" Command="{Binding ExtractPagesCommand}" ToolTip.Tip="Save selected pages as a new PDF" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Merge}" Label="Combine" Command="{Binding CombineFilesCommand}" ToolTip.Tip="Combine several PDFs into one" />
+            <Border Classes="ribbonRule" />
+            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="4,0">
+              <TextBlock Classes="caption" Text="Split into ranges — 1-4, 5-12, 13-  or  every 2" />
+              <TextBox x:Name="SplitBox" Text="{Binding SplitRanges}" Width="240" Watermark="1-4, 5-12, 13-">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding SplitCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+            </StackPanel>
+            <c:ToolButton Icon="{StaticResource Icon.Split}" Label="Split" Command="{Binding SplitCommand}" ToolTip.Tip="Write one PDF per range" />
+          </StackPanel>
+
+          <!-- Create -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsCreateTab}">
+            <c:ToolButton Icon="{StaticResource Icon.NewDoc}" Label="Blank" Command="{Binding NewBlankCommand}" ToolTip.Tip="New blank PDF using the paper and layout at right (Ctrl+N)" />
+            <c:ToolButton Icon="{StaticResource Icon.Image}" Label="Pictures" Command="{Binding CreateFromImagesCommand}" ToolTip.Tip="New PDF from JPEG, PNG, BMP, GIF or TIFF pictures, one per page" />
+            <c:ToolButton Icon="{StaticResource Icon.Text}" Label="Text" Command="{Binding CreateFromTextCommand}" ToolTip.Tip="New PDF from a text or Markdown file (headings, lists, code)" />
+            <c:ToolButton Icon="{StaticResource Icon.Merge}" Label="Combine" Command="{Binding CombineFilesCommand}" ToolTip.Tip="New PDF from several PDFs" />
+            <Border Classes="ribbonRule" />
+            <Grid ColumnDefinitions="Auto,8,Auto" RowDefinitions="Auto,Auto" RowSpacing="6" VerticalAlignment="Center" Margin="4,0">
+              <TextBlock Classes="ribbonLabel" Text="Paper" />
+              <ComboBox Grid.Column="2" Classes="compact" Width="118" ItemsSource="{Binding Papers}" SelectedItem="{Binding SelectedPaper}" />
+              <TextBlock Grid.Row="1" Classes="ribbonLabel" Text="Layout" />
+              <ComboBox Grid.Row="1" Grid.Column="2" Classes="compact" Width="118" ItemsSource="{Binding Orientations}" SelectedItem="{Binding SelectedOrientation}"
+                        ToolTip.Tip="Auto turns each picture's page to suit it" />
+            </Grid>
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.InsertPage}" Label="Blank page" Command="{Binding InsertBlankPageCommand}" ToolTip.Tip="Insert an empty page after the current page" />
+            <c:ToolButton Icon="{StaticResource Icon.Image}" Label="Insert pictures" Command="{Binding InsertImagesCommand}" ToolTip.Tip="Insert pictures as pages after the current page" />
+            <c:ToolButton Icon="{StaticResource Icon.Open}" Label="Insert PDF" Command="{Binding InsertPdfCommand}" ToolTip.Tip="Insert every page of other PDFs after the current page" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.PageNumbers}" Label="Page numbers" Command="{Binding AddPageNumbersCommand}" ToolTip.Tip="Write &quot;Page n of N&quot; at the foot of every page" />
+            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="4,0">
+              <TextBlock Classes="caption" Text="Watermark text" />
+              <TextBox x:Name="WatermarkBox" Classes="compact" Text="{Binding WatermarkText}" Width="140" Watermark="DRAFT">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding AddWatermarkCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+            </StackPanel>
+            <c:ToolButton Icon="{StaticResource Icon.Watermark}" Label="Watermark" Command="{Binding AddWatermarkCommand}" ToolTip.Tip="Write the text diagonally across every page" />
+          </StackPanel>
+
+          <!-- Sign -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsSignTab}">
+            <StackPanel VerticalAlignment="Center" Spacing="3" Margin="4,0">
+              <TextBlock Classes="caption" Text="Sign with (CAC / PIV card or certificate file)" />
+              <ComboBox x:Name="CertificateBox" Classes="compact" Width="300" ItemsSource="{Binding Certificates}" SelectedItem="{Binding SelectedCertificate}"
+                        PlaceholderText="No certificate found">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="sig:SigningCertificate">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                      <Run Text="{Binding Name}" />
+                      <Run Text="{Binding Kind, StringFormat=' · {0}'}" Foreground="{DynamicResource FolioTextMutedBrush}" />
+                    </TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="caption" Text="{Binding CertificateHint}" MaxWidth="300" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <c:ToolButton Icon="{StaticResource Icon.Refresh}" Label="Refresh" Command="{Binding RefreshCertificatesCommand}" ToolTip.Tip="Look again for certificates (after inserting your CAC)" />
+            <c:ToolButton Icon="{StaticResource Icon.Certificate}" Label="Load .pfx" Command="{Binding LoadCertificateFileCommand}" ToolTip.Tip="Sign with a certificate file (.pfx / .p12)" />
+            <Border Classes="ribbonRule" />
+            <Grid ColumnDefinitions="Auto,8,Auto" RowDefinitions="Auto,Auto" RowSpacing="6" VerticalAlignment="Center" Margin="4,0">
+              <TextBlock Classes="ribbonLabel" Text="Reason" />
+              <TextBox Grid.Column="2" Classes="compact" Width="200" Text="{Binding SignReason}" Watermark="Why you're signing" />
+              <TextBlock Grid.Row="1" Classes="ribbonLabel" Text="Location" />
+              <TextBox Grid.Row="1" Grid.Column="2" Classes="compact" Width="200" Text="{Binding SignLocation}" Watermark="Optional" />
+            </Grid>
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Signature}" Label="Place signature" Command="{Binding PlaceSignatureCommand}"
+                          Classes.active="{Binding IsPlacingSignature}"
+                          ToolTip.Tip="Drag a box on a page; Folio signs and saves a signed copy" />
+            <c:ToolButton Icon="{StaticResource Icon.Shield}" Label="Sign invisibly" Command="{Binding SignInvisiblyCommand}" ToolTip.Tip="Sign without a visible signature block" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Verify}" Label="Signatures" Command="{Binding ShowSignaturesCommand}" ToolTip.Tip="Check the signatures in this document" />
+          </StackPanel>
+
+          <!-- View -->
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsViewTab}">
+            <c:ToolButton Icon="{StaticResource Icon.Sidebar}" Label="Sidebar" Command="{Binding ToggleSidebarCommand}" />
+            <c:ToolButton Icon="{StaticResource Icon.Inspector}" Label="Inspector" Command="{Binding ToggleInspectorCommand}" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.ActualSize}" Label="Actual" Command="{Binding ActualSizeCommand}" />
+            <c:ToolButton Icon="{StaticResource Icon.FitWidth}" Label="Fit width" Command="{Binding FitWidthCommand}" />
+            <c:ToolButton Icon="{StaticResource Icon.FitPage}" Label="Fit page" Command="{Binding FitPageCommand}" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Previous}" Label="First" Command="{Binding FirstPageCommand}" />
+            <c:ToolButton Icon="{StaticResource Icon.Next}" Label="Last" Command="{Binding LastPageCommand}" />
+          </StackPanel>
+        </Panel>
+      </StackPanel>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Height="26" Background="{DynamicResource FolioChromeBrush}">
+      <DockPanel Margin="12,0">
+        <TextBlock DockPanel.Dock="Right" Text="{Binding SaveStateText}" VerticalAlignment="Center" FontSize="11.5"
+                   Foreground="{DynamicResource FolioSuccessBrush}" />
+        <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <StackPanel.Styles>
+            <Style Selector="TextBlock">
+              <Setter Property="FontSize" Value="11.5" />
+              <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
+            </Style>
+          </StackPanel.Styles>
+          <TextBlock x:Name="PageStatusText" Text="{Binding PageStatus}" />
+          <TextBlock Text="{Binding ZoomText}" />
+          <TextBlock Text="{Binding PageSizeText}" />
+          <TextBlock Text="{Binding SignatureStatusText}" />
+          <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource FolioAccentTextBrush}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Body -->
+    <Grid ColumnDefinitions="44,Auto,*,Auto,Auto">
+      <!-- Rail -->
+      <Border Grid.Column="0" Background="{DynamicResource FolioRailBrush}" BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="0,10">
+          <c:RailToggle x:Name="AssistantRail" DockPanel.Dock="Bottom" Icon="{StaticResource Icon.Assistant}" IsChecked="{Binding IsAssistantOpen}"
+                        HorizontalAlignment="Center" Margin="0,0,0,6" ToolTip.Tip="Assistant (Ctrl+J)" />
+          <c:RailToggle DockPanel.Dock="Bottom" Icon="{StaticResource Icon.Info}" IsChecked="{Binding IsInspectorOpen}"
+                        HorizontalAlignment="Center" ToolTip.Tip="Document details" />
+          <StackPanel Spacing="6" HorizontalAlignment="Center">
+            <c:RailButton x:Name="PagesRail" Icon="{StaticResource Icon.Pages}" GroupName="side" IsChecked="{Binding IsPagesPanel}" ToolTip.Tip="Pages" />
+            <c:RailButton x:Name="OutlineRail" Icon="{StaticResource Icon.Outline}" GroupName="side" IsChecked="{Binding IsOutlinePanel}" ToolTip.Tip="Outline" />
+            <c:RailButton x:Name="SearchRail" Icon="{StaticResource Icon.Search}" GroupName="side" IsChecked="{Binding IsSearchPanel}" ToolTip.Tip="Search (Ctrl+F)" />
+            <c:RailButton x:Name="SignaturesRail" Icon="{StaticResource Icon.Verify}" GroupName="side" IsChecked="{Binding IsSignaturesPanel}" ToolTip.Tip="Signatures" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Side panel -->
+      <Border Grid.Column="1" Width="236" Background="{DynamicResource FolioPanelBrush}"
+              BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="0,0,1,0" IsVisible="{Binding IsSidebarOpen}">
+        <Panel>
+          <!-- Pages -->
+          <DockPanel IsVisible="{Binding IsPagesPanel}">
+            <DockPanel DockPanel.Dock="Top" Margin="14,12,10,6">
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="✕" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="Hide sidebar" />
+              <TextBlock Classes="panelTitle" Text="Pages" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Classes="caption" Margin="14,6,14,10" TextWrapping="Wrap"
+                       Text="Ctrl- or Shift-click to select several pages for the Organize tools." IsVisible="{Binding HasDocument}" />
+            <ListBox x:Name="ThumbList" Classes="flat thumbs" ItemsSource="{Binding ActiveDocument.Pages}" SelectionMode="Multiple">
+              <ListBox.KeyBindings>
+                <KeyBinding Gesture="Delete" Command="{Binding DeletePagesCommand}" />
+              </ListBox.KeyBindings>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PageViewModel">
+                  <StackPanel Spacing="6" Margin="0,4">
+                    <Border Classes="thumbFrame" Width="{Binding ThumbWidth}" Height="{Binding ThumbHeight}" BorderThickness="2"
+                            BorderBrush="Transparent" BoxShadow="0 2 8 0 #66000000" HorizontalAlignment="Center">
+                      <c:PageView Page="{Binding}" IsThumbnail="True" />
+                    </Border>
+                    <TextBlock Classes="pageNumber" Text="{Binding DisplayNumber}" HorizontalAlignment="Center" FontSize="11.5"
+                               Foreground="{DynamicResource FolioTextMutedBrush}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <!-- Outline -->
+          <DockPanel IsVisible="{Binding IsOutlinePanel}">
+            <TextBlock DockPanel.Dock="Top" Classes="panelTitle" Text="Outline" Margin="14,12,14,6" />
+            <Panel>
+              <TreeView x:Name="OutlineTree" Classes="flat" ItemsSource="{Binding ActiveDocument.Outline}">
+                <TreeView.ItemTemplate>
+                  <TreeDataTemplate x:DataType="vm:OutlineNodeViewModel" ItemsSource="{Binding Children}">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" Margin="8,0,0,0" Classes="caption" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+                  </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+              </TreeView>
+              <TextBlock Classes="muted" Margin="14,4" TextWrapping="Wrap" Text="This document has no outline."
+                         IsVisible="{Binding !ActiveDocument.HasOutline, FallbackValue=False}" />
+            </Panel>
+          </DockPanel>
+
+          <!-- Search -->
+          <DockPanel IsVisible="{Binding IsSearchPanel}">
+            <StackPanel DockPanel.Dock="Top" Margin="12,12,12,8" Spacing="8">
+              <TextBlock Classes="panelTitle" Text="Search" />
+              <TextBox x:Name="SearchBox" Text="{Binding ActiveDocument.SearchText, FallbackValue=''}" Watermark="Find in document"
+                       IsEnabled="{Binding HasDocument}">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding ActiveDocument.SearchCommand, FallbackValue={x:Null}}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Find" Padding="14,5" Command="{Binding ActiveDocument.SearchCommand, FallbackValue={x:Null}}" />
+                <CheckBox Content="Match case" IsChecked="{Binding ActiveDocument.MatchCase, FallbackValue=False}" IsEnabled="{Binding HasDocument}" />
+              </DockPanel>
+              <TextBlock Classes="caption" Text="{Binding ActiveDocument.SearchStatus, FallbackValue=''}" />
+            </StackPanel>
+            <ListBox x:Name="SearchResultsList" Classes="flat" ItemsSource="{Binding ActiveDocument.SearchResults}"
+                     SelectedItem="{Binding ActiveDocument.SelectedSearchResult, FallbackValue={x:Null}}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SearchResultViewModel">
+                  <StackPanel Spacing="2" Margin="0,2">
+                    <TextBlock Text="{Binding PageLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FolioAccentTextBrush}" />
+                    <TextBlock Text="{Binding Snippet}" TextWrapping="Wrap" FontSize="12" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+
+          <!-- Signatures -->
+          <DockPanel IsVisible="{Binding IsSignaturesPanel}">
+            <StackPanel DockPanel.Dock="Top" Margin="14,12,14,8" Spacing="4">
+              <TextBlock Classes="panelTitle" Text="Signatures" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding ActiveDocument.SignatureStatus, FallbackValue=''}" />
+            </StackPanel>
+            <Panel>
+              <ScrollViewer>
+                <ItemsControl x:Name="SignatureList" ItemsSource="{Binding ActiveDocument.Signatures}" Margin="10,0,10,10">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SignatureViewModel">
+                      <Border Background="{DynamicResource FolioCardBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,8"
+                              BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1">
+                        <DockPanel>
+                          <Border DockPanel.Dock="Left" Classes="sigBadge" Classes.good="{Binding IsGood}" Classes.warn="{Binding IsWarning}"
+                                  Classes.bad="{Binding IsBad}" VerticalAlignment="Top" Margin="0,1,10,0">
+                            <TextBlock Text="{Binding Glyph}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource FolioChromeBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding Signer}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="sigStatus" Classes.good="{Binding IsGood}" Classes.warn="{Binding IsWarning}"
+                                       Classes.bad="{Binding IsBad}" Text="{Binding StatusText}" />
+                            <TextBlock Classes="caption" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12" Text="{Binding Reason}" TextWrapping="Wrap" IsVisible="{Binding HasReason}" />
+                            <TextBlock Classes="caption" Text="{Binding Detail}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <TextBlock Classes="muted" Margin="14,4" TextWrapping="Wrap"
+                         Text="No digital signatures. Use the Sign tab to sign with your CAC."
+                         IsVisible="{Binding !ActiveDocument.HasSignatures, FallbackValue=False}" />
+            </Panel>
+          </DockPanel>
+        </Panel>
+      </Border>
+
+      <!-- Center: document tabs + viewer -->
+      <DockPanel Grid.Column="2" Background="{DynamicResource FolioCanvasBrush}">
+        <ListBox x:Name="DocTabs" DockPanel.Dock="Top" ItemsSource="{Binding Documents}" SelectedItem="{Binding ActiveDocument}"
+                 ItemContainerTheme="{StaticResource DocTab}" Background="{DynamicResource FolioPanelBrush}"
+                 IsVisible="{Binding HasDocument}" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DocumentViewModel">
+              <StackPanel Orientation="Horizontal" Spacing="8" ToolTip.Tip="{Binding ToolTipText}">
+                <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                <Ellipse Width="7" Height="7" Fill="{DynamicResource FolioAccentBrush}" VerticalAlignment="Center"
+                         IsVisible="{Binding IsModified}" ToolTip.Tip="Unsaved changes" />
+                <Button Classes="tabClose" Content="✕" Command="{Binding RequestCloseCommand}" ToolTip.Tip="Close (Ctrl+W)" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Panel>
+          <ScrollViewer x:Name="PageScroller" IsVisible="{Binding HasDocument}"
+                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="PageList" ItemsSource="{Binding ActiveDocument.Pages}" HorizontalAlignment="Center" Padding="24">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="16" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PageViewModel">
+                  <Border Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}" HorizontalAlignment="Center"
+                          Background="White" BoxShadow="0 8 30 0 #90000000">
+                    <c:PageView Page="{Binding}" />
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Nothing open -->
+          <StackPanel IsVisible="{Binding HasNoDocument}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+            <Panel Width="48" Height="60" HorizontalAlignment="Center">
+              <Path Data="{StaticResource Icon.Logo}" Fill="{DynamicResource FolioAccentBrush}" Stretch="Uniform" />
+            </Panel>
+            <TextBlock Text="Open a PDF to get started" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" Text="Drop files anywhere in this window, or press Ctrl+O." HorizontalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+              <Button Classes="primary" Content="Open PDF…" Command="{Binding OpenCommand}" />
+              <Button Content="Combine files…" Padding="18,9" CornerRadius="6" Command="{Binding CombineFilesCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Panel>
+      </DockPanel>
+
+      <!-- Inspector -->
+      <Border Grid.Column="3" Width="290" Background="{DynamicResource FolioPanelBrush}"
+              BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1,0,0,0" IsVisible="{Binding ShowInspector}">
+        <ScrollViewer>
+          <StackPanel Margin="16,12" Spacing="10">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="✕" Command="{Binding ToggleInspectorCommand}" ToolTip.Tip="Hide details" />
+              <TextBlock Classes="panelTitle" Text="Document" VerticalAlignment="Center" />
+            </DockPanel>
+            <Grid ColumnDefinitions="84,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+              <Grid.Styles>
+                <Style Selector="TextBox">
+                  <Setter Property="FontSize" Value="12" />
+                  <Setter Property="MinHeight" Value="28" />
+                  <Setter Property="Padding" Value="7,5" />
+                </Style>
+                <Style Selector="TextBlock">
+                  <Setter Property="VerticalAlignment" Value="Center" />
+                </Style>
+              </Grid.Styles>
+              <TextBlock Classes="muted" Text="Title" FontSize="12" />
+              <TextBox x:Name="TitleBox" Grid.Column="1" Text="{Binding ActiveDocument.Title, FallbackValue=''}" Watermark="Untitled" />
+              <TextBlock Grid.Row="1" Classes="muted" Text="Author" FontSize="12" />
+              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ActiveDocument.Author, FallbackValue=''}" />
+              <TextBlock Grid.Row="2" Classes="muted" Text="Subject" FontSize="12" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ActiveDocument.Subject, FallbackValue=''}" />
+              <TextBlock Grid.Row="3" Classes="muted" Text="Keywords" FontSize="12" />
+              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ActiveDocument.Keywords, FallbackValue=''}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ActiveDocument.InfoRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InfoRow">
+                  <Grid ColumnDefinitions="84,*" Margin="0,3">
+                    <TextBlock Classes="muted" Text="{Binding Label}" FontSize="12" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Height="1" Background="{DynamicResource FolioBorderBrush}" Margin="0,6" />
+            <TextBlock Classes="panelTitle" Text="Current page" />
+            <ItemsControl ItemsSource="{Binding ActiveDocument.PageRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InfoRow">
+                  <Grid ColumnDefinitions="84,*" Margin="0,3">
+                    <TextBlock Classes="muted" Text="{Binding Label}" FontSize="12" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Assistant -->
+      <Border Grid.Column="4" Width="360" Background="{DynamicResource FolioPanelBrush}"
+              BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1,0,0,0" IsVisible="{Binding IsAssistantOpen}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="14,12,10,8" Spacing="6">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="✕" Command="{Binding ToggleAssistantCommand}" ToolTip.Tip="Hide the assistant (Ctrl+J)" />
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="⚙" Margin="0,0,4,0" ToolTip.Tip="Assistant settings"
+                      Command="{Binding ToggleAssistantSettingsCommand}" />
+              <Button DockPanel.Dock="Right" Classes="tabClose" Content="⟲" Margin="0,0,4,0" ToolTip.Tip="Start a new conversation"
+                      Command="{Binding ClearChatCommand}" />
+              <TextBlock Classes="panelTitle" Text="Assistant" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Classes="caption" TextWrapping="Wrap">
+              <Run Text="{Binding AssistantName, Mode=OneWay}" />
+              <Run Text=" · reads the open PDF; changes stay unsaved until you save" />
+            </TextBlock>
+            <Border IsVisible="{Binding IsAssistantSettingsOpen}" Background="{DynamicResource FolioCardBrush}" CornerRadius="6" Padding="10"
+                    BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="caption" Text="Codex model (blank = Codex's default)" />
+                <TextBox x:Name="AssistantModelBox" Classes="compact" Text="{Binding AssistantModel}" Watermark="Codex default" />
+                <TextBlock Classes="caption" TextWrapping="Wrap"
+                           Text="Uses the account you signed in to with &quot;codex login&quot;. Your Codex config.toml is not used, so coding models and MCP servers stay out of the way." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Input -->
+          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="0,1,0,0" Padding="12,10">
+            <StackPanel Spacing="8">
+              <TextBox x:Name="ChatBox" Text="{Binding ChatInput}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160"
+                       Watermark="Ask about this PDF, or tell Folio what to do…  (Enter sends, Shift+Enter for a new line)" />
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="accent" Content="Send" Padding="16,6" Command="{Binding AskAssistantCommand}"
+                        IsVisible="{Binding IsAssistantIdle}" />
+                <Button DockPanel.Dock="Right" Content="Stop" Padding="16,6" Command="{Binding StopAssistantCommand}" IsVisible="{Binding IsAsking}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding AssistantStatus}" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <Panel>
+            <!-- Suggestions while the conversation is empty -->
+            <StackPanel Margin="14,8" Spacing="8" IsVisible="{Binding !HasChat}">
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Ask a question about the open PDF, have it summarized, find where something is, or say what to do: &quot;rotate page 3 by 15°&quot;, &quot;move page 7 to the front&quot;, &quot;add page numbers&quot;." />
+              <WrapPanel>
+                <Button Classes="chip" Content="Summarize this PDF" Command="{Binding QuickAskCommand}" CommandParameter="Summarize this document." />
+                <Button Classes="chip" Content="Key points" Command="{Binding QuickAskCommand}" CommandParameter="List the key points of this document, with page references." />
+                <Button Classes="chip" Content="Explain this page" Command="{Binding QuickAskCommand}" CommandParameter="Explain the page I'm on in plain language." />
+                <Button Classes="chip" Content="What's on each page?" Command="{Binding QuickAskCommand}" CommandParameter="Give a one-line description of what each page covers." />
+              </WrapPanel>
+            </StackPanel>
+
+            <ScrollViewer x:Name="ChatScroller" IsVisible="{Binding HasChat}">
+              <ItemsControl x:Name="ChatList" ItemsSource="{Binding ChatMessages}" Margin="12,4,12,12">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ChatMessageViewModel">
+                    <Border Classes="chat" Classes.user="{Binding IsUser}" Classes.error="{Binding IsError}" Classes.pending="{Binding IsPending}">
+                      <StackPanel Spacing="6">
+                        <SelectableTextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" FontSize="13" LineHeight="19" />
+                        <ItemsControl ItemsSource="{Binding Outcomes}" IsVisible="{Binding HasOutcomes}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                              <TextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource FolioAccentTextBrush}" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding PageLinks}" IsVisible="{Binding HasPageLinks}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PageLinkViewModel">
+                              <Button Classes="chip" Content="{Binding Label}" Command="{Binding GoCommand}" ToolTip.Tip="Go to this page" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

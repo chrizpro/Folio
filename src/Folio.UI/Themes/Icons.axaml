@@ -1,0 +1,52 @@
+<!-- Stroke icons on a 20×20 grid. Drawn by ToolButton/RailButton with a 1.5px round stroke. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Filled: the app mark, a page with a folded corner. -->
+  <StreamGeometry x:Key="Icon.Logo">M2,0 H11 L16,5 V18 A2,2 0 0 1 14,20 H2 A2,2 0 0 1 0,18 V2 A2,2 0 0 1 2,0 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.LogoFold">M11,0 V5 H16 Z</StreamGeometry>
+
+  <StreamGeometry x:Key="Icon.Open">M2.5,5.5 V15.5 H17.5 V7.5 H9.5 L8,5.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Save">M4,3 H13.5 L16.5,6 V17 H4 Z M7,3 V7 H13 V3 M7,17 V12 H13.5 V17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.SaveAs">M3,3 H12.5 L15.5,6 V10 M3,3 V17 H9 M6,3 V7 H12 V3 M12,17 L17.5,11.5 L19,13 L13.5,18.5 H12 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Close">M5.5,5.5 L14.5,14.5 M14.5,5.5 L5.5,14.5</StreamGeometry>
+
+  <StreamGeometry x:Key="Icon.ZoomIn">M3,8.5 A5.5,5.5 0 1 1 14,8.5 A5.5,5.5 0 1 1 3,8.5 Z M12.5,12.5 L17,17 M6,8.5 H11 M8.5,6 V11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ZoomOut">M3,8.5 A5.5,5.5 0 1 1 14,8.5 A5.5,5.5 0 1 1 3,8.5 Z M12.5,12.5 L17,17 M6,8.5 H11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ActualSize">M3.5,6 L5.5,4.5 V15.5 M13.5,6 L15.5,4.5 V15.5 M9.5,8 V8.5 M9.5,12 V12.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.FitWidth">M2.5,4 V16 M17.5,4 V16 M5.5,10 H14.5 M7.5,8 L5.5,10 L7.5,12 M12.5,8 L14.5,10 L12.5,12</StreamGeometry>
+  <StreamGeometry x:Key="Icon.FitPage">M5,2.5 H15 V17.5 H5 Z M8,6.5 H12 M8,9.5 H12 M8,12.5 H10.5</StreamGeometry>
+
+  <StreamGeometry x:Key="Icon.Previous">M5,12.5 L10,7.5 L15,12.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Next">M5,7.5 L10,12.5 L15,7.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Search">M3,8.5 A5.5,5.5 0 1 1 14,8.5 A5.5,5.5 0 1 1 3,8.5 Z M12.5,12.5 L17,17</StreamGeometry>
+
+  <StreamGeometry x:Key="Icon.RotateLeft">M6,3.5 L3,6.5 L6,9.5 M3,6.5 H11.5 A5,5 0 0 1 11.5,16.5 H8</StreamGeometry>
+  <StreamGeometry x:Key="Icon.RotateRight">M14,3.5 L17,6.5 L14,9.5 M17,6.5 H8.5 A5,5 0 0 0 8.5,16.5 H12</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Delete">M3.5,5 H16.5 M8,5 V3 H12 V5 M5.5,5 L6.5,17 H13.5 L14.5,5 M8.5,8 V14 M11.5,8 V14</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Extract">M10,2.5 H4.5 V17.5 H15.5 V9 M9,11 L17,3 M12,3 H17 V8</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MoveUp">M10,16.5 V3.5 M5,8.5 L10,3.5 L15,8.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MoveDown">M10,3.5 V16.5 M5,11.5 L10,16.5 L15,11.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Merge">M4,2.5 V7 A4,4 0 0 0 8,11 H10 M16,2.5 V7 A4,4 0 0 1 12,11 H10 V17.5 M7,14.5 L10,17.5 L13,14.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Split">M10,2.5 V8 M10,8 L4.5,13.5 V17.5 M10,8 L15.5,13.5 V17.5</StreamGeometry>
+
+  <StreamGeometry x:Key="Icon.Pages">M3,5 H11 V18 H3 Z M7,2 H16 V14 H11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Outline">M3,5 H4 M7,5 H17 M5,10 H6 M9,10 H17 M5,15 H6 M9,15 H17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Info">M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,9 V14 M10,6 V6.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Assistant">M10,2.5 L11.6,7.4 L16.5,9 L11.6,10.6 L10,15.5 L8.4,10.6 L3.5,9 L8.4,7.4 Z M15.5,13.5 L16.2,15.3 L18,16 L16.2,16.7 L15.5,18.5 L14.8,16.7 L13,16 L14.8,15.3 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Sidebar">M2.5,4 H17.5 V16 H2.5 Z M7.5,4 V16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Inspector">M2.5,4 H17.5 V16 H2.5 Z M12.5,4 V16</StreamGeometry>
+  <!-- Create -->
+  <StreamGeometry x:Key="Icon.NewDoc">M5,2.5 H11.5 L15,6 V17.5 H5 Z M11.5,2.5 V6 H15 M10,9 V15 M7,12 H13</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Image">M2.5,4.5 H17.5 V15.5 H2.5 Z M2.5,13 L7,9 L11,12.5 L13.5,10.5 L17.5,14 M12.5,7 H14 V8.5 H12.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Text">M4,4.5 H16 M10,4.5 V16 M7.5,16 H12.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.InsertPage">M3.5,3 H11.5 V17 H3.5 Z M15.5,7 V13 M12.5,10 H18.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.PageNumbers">M8,3.5 L6.5,16.5 M13.5,3.5 L12,16.5 M4,7.5 H16.5 M3.5,12.5 H16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Watermark">M5,2.5 H15 V17.5 H5 Z M7.5,14 L12.5,6</StreamGeometry>
+
+  <!-- Sign -->
+  <StreamGeometry x:Key="Icon.Signature">M3,17 H17 M5,13.5 L13.5,5 L15.5,7 L7,15.5 L4.5,16 Z M12,6.5 L14,8.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Shield">M10,2.5 L16,5 V10 C16,13.5 13.5,16 10,17.5 C6.5,16 4,13.5 4,10 V5 Z M7.5,10 L9.3,11.8 L12.8,8.2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Verify">M3,5.5 H10 M3,10 H9 M3,14.5 H10 M12.5,10.5 L14.5,12.5 L18,8.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Certificate">M2.5,5 H17.5 V15 H2.5 Z M5,8.5 H10 M5,11.5 H8.5 M12.5,8.5 H15 V11.5 H12.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Refresh">M15.5,8 A6,6 0 1 0 15.5,12 M15.5,3.5 V8 H11</StreamGeometry>
+</ResourceDictionary>

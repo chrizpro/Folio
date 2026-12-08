@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PDF engines behind Folio.Core's interfaces: PDFium renders, PDFsharp writes. -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFiumCore" />
+    <PackageReference Include="PDFsharp" />
+    <!-- CMS (PKCS #7) signatures: signing with CAC / PIV smart cards and checking signatures. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <ProjectReference Include="..\Folio.Core\Folio.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Folio.Pdf.Tests" />
+  </ItemGroup>
+</Project>

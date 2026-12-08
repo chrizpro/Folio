@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Folio.Core/Folio.Core.csproj" />
+    <Project Path="src/Folio.Pdf/Folio.Pdf.csproj" />
+    <Project Path="src/Folio.UI/Folio.UI.csproj" />
+    <Project Path="src/Folio.Desktop/Folio.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Folio.Core.Tests/Folio.Core.Tests.csproj" />
+    <Project Path="tests/Folio.Pdf.Tests/Folio.Pdf.Tests.csproj" />
+    <Project Path="tests/Folio.UI.Tests/Folio.UI.Tests.csproj" />
+  </Folder>
+</Solution>
