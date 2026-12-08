@@ -33,6 +33,13 @@ public sealed class PdfSharpSigner : IPdfSigner
         var pageIndex = 0;
         var rectangle = new XRect(0, 0, 0, 0);
         IAnnotationAppearanceHandler? appearance = null;
+        if (request.FieldName is { Length: > 0 } fieldName)
+        {
+            // Signing into an empty field: the signature takes its place (PDFsharp always adds a new field).
+            var box = PdfSharpSignatureFields.RemoveField(document, fieldName, out var fieldPage)
+                      ?? throw new PdfWriteException($"The signature field \"{fieldName}\" isn't in the document any more.");
+            request = request with { Placement = new SignaturePlacement(fieldPage, box) };
+        }
         if (request.Placement is { } placement)
         {
             if (placement.PageIndex < 0 || placement.PageIndex >= document.PageCount)

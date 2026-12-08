@@ -57,6 +57,12 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   *Smart card*; **Refresh** after inserting the card. **Load .pfx** signs with a certificate file instead.
 - **Place signature**: drag a box on a page (a click gives a 3 × 1 in box; Esc cancels). **Sign invisibly**
   adds no visible block. Either way Folio asks where to save the signed copy, then switches to it.
+- **Signature field** adds an empty "Sign here" block for someone to sign later: drag a box, optionally say
+  who signs (shown under the line). It's a standard PDF signature field, so Acrobat and other readers offer to
+  sign it too. Empty fields are listed in the **Signatures** panel with a **Sign** button (or click the box on
+  the page); signing fills that field in place.
+- Page edits, merges and splits now keep form fields as real fields (copying pages used to drop the form's
+  field list).
 - The signature is a detached CMS (PKCS #7, SHA-256, `adbe.pkcs7.detached`) made by .NET's `SignedCms`
   with the certificate's own key provider, so Windows shows the card's PIN prompt and the key never
   leaves the card. Intermediate certificates are embedded so other readers can build the chain.

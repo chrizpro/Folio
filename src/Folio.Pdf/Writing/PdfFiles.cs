@@ -76,6 +76,48 @@ internal static class PdfFiles
         return page;
     }
 
+    /// <summary>
+    /// Copying pages brings their form widgets but not the document's field list, so the fields stop being fields.
+    /// This lists the copied fields again (and keeps the source form's default appearance settings).
+    /// </summary>
+    public static void KeepFormFields(PdfDocument result, IEnumerable<PdfDocument> sources)
+    {
+        var roots = new List<PdfDictionary>();
+        for (var i = 0; i < result.PageCount; i++)
+        {
+            var annots = result.Pages[i].Elements.GetArray("/Annots");
+            if (annots is null) continue;
+            foreach (var item in annots.Elements)
+            {
+                if ((item as PdfSharp.Pdf.Advanced.PdfReference)?.Value is not PdfDictionary widget) continue;
+                if (widget.Elements.GetName("/Subtype") != "/Widget") continue;
+                var root = widget;
+                while (root.Elements["/Parent"] is PdfSharp.Pdf.Advanced.PdfReference { Value: PdfDictionary parent }) root = parent;
+                if (root.Elements["/FT"] is null && root.Elements["/T"] is null) continue;   // a button that isn't a field
+                if (!roots.Any(r => ReferenceEquals(r, root))) roots.Add(root);
+            }
+        }
+        if (roots.Count == 0) return;
+        var catalog = result.Internals.Catalog;
+        var form = new PdfDictionary(result);
+        result.Internals.AddObject(form);
+        var fields = new PdfArray(result);
+        foreach (var root in roots)
+        {
+            if (root.Reference is null) result.Internals.AddObject(root);
+            fields.Elements.Add(root.Reference!);
+        }
+        form.Elements["/Fields"] = fields;
+        foreach (var source in sources)
+        {
+            if (source.Internals.Catalog.Elements.GetDictionary("/AcroForm") is not { } old) continue;
+            if (old.Elements["/DA"] is PdfString da) form.Elements["/DA"] = new PdfString(da.Value);
+            if (old.Elements["/NeedAppearances"] is PdfBoolean need) form.Elements["/NeedAppearances"] = new PdfBoolean(need.Value);
+            break;
+        }
+        catalog.Elements["/AcroForm"] = form.Reference;
+    }
+
     public static int Normalize(int degrees) => ((degrees % 360) + 360) % 360;
 
     /// <summary>Saves next to the target, then swaps it in, so a failed save never leaves half a file.</summary>

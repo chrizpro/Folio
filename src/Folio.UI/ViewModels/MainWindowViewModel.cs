@@ -81,6 +81,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _signReason = "I approve this document";
     [ObservableProperty] private string _signLocation = "";
     [ObservableProperty] private bool _isPlacingSignature;
+
+    /// <summary>The box being placed is an empty signature field, not a signature.</summary>
+    [ObservableProperty] private bool _isPlacingField;
     public bool HasCertificates => Certificates.Count > 0;
     public string CertificateHint => SelectedCertificate is { } c
         ? $"{c.Kind} · {c.Summary}"
@@ -191,7 +194,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         FitPageCommand, NextPageCommand, PreviousPageCommand, FirstPageCommand, LastPageCommand, RotateLeftCommand,
         RotateRightCommand, DeletePagesCommand, MoveUpCommand, MoveDownCommand, ExtractPagesCommand, SplitCommand,
         FindCommand, InsertBlankPageCommand, InsertImagesCommand, InsertPdfCommand, AddPageNumbersCommand,
-        AddWatermarkCommand, PlaceSignatureCommand, SignInvisiblyCommand, ApplyZoomEntryCommand, RotateThisPageLeftCommand,
+        AddWatermarkCommand, PlaceSignatureCommand, SignInvisiblyCommand, AddSignatureFieldCommand, ApplyZoomEntryCommand, RotateThisPageLeftCommand,
         RotateThisPageRightCommand, ZoomToCommand, HighlightCommand, AddNoteCommand, CopyNotesCommand,
     ];
 
@@ -735,12 +738,79 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (IsPlacingSignature)
         {
+            var wasField = IsPlacingField;
             CancelPlacement();
-            return;
+            if (!wasField) return;
         }
         if (await RequireCertificateAsync() is null) return;
+        IsPlacingField = false;
         IsPlacingSignature = true;
         StatusMessage = "Drag a box on a page where the signature should appear — Esc cancels";
+    }
+
+    /// <summary>Starts placing an empty signature field: a box someone signs later, here or in another reader.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseDocument))]
+    private void AddSignatureField()
+    {
+        if (IsPlacingSignature)
+        {
+            var wasField = IsPlacingField;
+            CancelPlacement();
+            if (wasField) return;
+        }
+        IsPlacingField = true;
+        IsPlacingSignature = true;
+        StatusMessage = "Drag a box where someone should sign (a click gives 3 × 1 in) — Esc cancels";
+    }
+
+    /// <summary>The user drew the field's box: ask who signs there, then add it to the working copy.</summary>
+    public async Task AddFieldAtAsync(PageViewModel page, PageRect box)
+    {
+        IsPlacingSignature = false;
+        IsPlacingField = false;
+        try
+        {
+            if (ActiveDocument is not { } d) return;
+            var position = d.Pages.IndexOf(page);
+            if (position < 0) return;
+            var label = await _dialogs.PromptAsync("Signature field",
+                "Who signs here? This shows under the signing line, e.g. \"Approving official\" or a name. Leave it empty for none.");
+            if (label is null)
+            {
+                StatusMessage = "";
+                return;
+            }
+            if (!await ConfirmBreaksSignaturesAsync(d, "Adding a signature field")) return;
+            if (!await FlushNotesAsync(d)) return;
+            var source = d.WorkingPath;
+            var pages = d.Plan.Pages;
+            var info = d.EditedInfo;
+            var field = new SignatureField("Signature", position, box, label.Trim());
+            await RunBusyAsync("Adding a signature field…", async () =>
+            {
+                var working = NewWorkingPath();
+                await Task.Run(() => _services.SignatureFields.Add(source, pages, working, field, info));
+                var pdf = await Task.Run(() => _engine.Open(working));
+                d.ReplaceWorkingCopy(pdf, position);
+                StatusMessage = "Added a signature field — save to keep it; anyone can sign it in Folio, Acrobat or another reader";
+            });
+        }
+        finally
+        {
+            page.PlacementRect = null;
+        }
+    }
+
+    /// <summary>Signs into an empty signature field (from the Signatures panel).</summary>
+    [RelayCommand]
+    private Task SignFieldAsync(SignatureFieldViewModel? field) =>
+        ActiveDocument is { } d && field is not null ? SignAsync(d, null, field.Field.Name) : Task.CompletedTask;
+
+    [RelayCommand]
+    private void GoToField(SignatureFieldViewModel? field)
+    {
+        if (ActiveDocument is not { } d || field is not { Position: >= 0 }) return;
+        d.GoToPage(field.Position);
     }
 
     [RelayCommand]
@@ -748,6 +818,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (!IsPlacingSignature) return;
         IsPlacingSignature = false;
+        IsPlacingField = false;
         if (ActiveDocument is { } d) foreach (var page in d.Pages) page.PlacementRect = null;
         StatusMessage = "";
     }
@@ -776,6 +847,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>The user drew the signature box: sign with it.</summary>
     public async Task SignAtAsync(PageViewModel page, PageRect box)
     {
+        if (IsPlacingField)
+        {
+            await AddFieldAtAsync(page, box);
+            return;
+        }
         IsPlacingSignature = false;
         if (ActiveDocument is not { } d) return;
         var position = d.Pages.IndexOf(page);
@@ -796,7 +872,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanUseDocument))]
     private Task SignInvisiblyAsync() => ActiveDocument is { } d ? SignAsync(d, null) : Task.CompletedTask;
 
-    private async Task SignAsync(DocumentViewModel d, SignaturePlacement? placement)
+    private async Task SignAsync(DocumentViewModel d, SignaturePlacement? placement, string? fieldName = null)
     {
         if (await RequireCertificateAsync() is not { } certificate) return;
         if (d.HasSignatures && !await _dialogs.ConfirmAsync("Sign again?",
@@ -808,7 +884,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var path = await _dialogs.PickSaveFileAsync("Save the signed PDF as", $"{baseName} (signed).pdf");
         if (path is null) return;
 
-        var request = new SignatureRequest(certificate.Certificate, SignReason.Trim(), SignLocation.Trim(), "", placement, d.EditedInfo);
+        var request = new SignatureRequest(certificate.Certificate, SignReason.Trim(), SignLocation.Trim(), "", placement, d.EditedInfo, fieldName);
         if (!await FlushNotesAsync(d)) return;
         var source = d.WorkingPath;
         var pages = d.Plan.Pages;

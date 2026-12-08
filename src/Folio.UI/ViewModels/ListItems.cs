@@ -31,6 +31,16 @@ public sealed class SearchResultViewModel(SearchHit hit, int matchOnPage)
 
 public sealed record InfoRow(string Label, string Value);
 
+/// <summary>An empty signature field, for the Signatures panel.</summary>
+public sealed class SignatureFieldViewModel(Signing.SignatureField field, int position)
+{
+    public Signing.SignatureField Field { get; } = field;
+    /// <summary>Where its page is now (−1 if the page was removed).</summary>
+    public int Position { get; } = position;
+    public string Title => Field.Label.Length > 0 ? Field.Label : Field.Name;
+    public string Subtitle => (Position >= 0 ? $"Page {Position + 1}" : "Page removed") + (Field.Label.Length > 0 ? $" · {Field.Name}" : "");
+}
+
 public sealed class SignatureViewModel(SignatureInfo info)
 {
     public SignatureInfo Info { get; } = info;

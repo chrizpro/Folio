@@ -228,4 +228,41 @@ public sealed class CreateAndSignTests : IDisposable
     [InlineData(600, 780, 601, 781, 396, 720, 216, 72)]   // ... kept on the page
     public void Placement_box(double x0, double y0, double x1, double y1, double x, double y, double w, double h) =>
         Assert.Equal(new PageRect(x, y, w, h), MainWindowViewModel.PlacementBox(new PageSize(612, 792), x0, y0, x1, y1));
+
+    [AvaloniaFact]
+    public async Task A_signature_field_can_be_added_saved_and_signed_later()
+    {
+        var doc = await OpenAsync("Contract", "Signature page");
+        var path = doc.FilePath!;
+        _vm.AddSignatureFieldCommand.Execute(null);
+        Assert.True(_vm.IsPlacingSignature);
+        Assert.True(_vm.IsPlacingField);
+
+        _dialogs.PromptAnswers.Enqueue("Approving official");
+        await _vm.SignAtAsync(doc.Pages[1], new PageRect(330, 650, 220, 70));
+        await Settle(() => !doc.IsCheckingSignatures && doc.HasEmptySignatureFields);
+        Assert.False(_vm.IsPlacingSignature);
+        Assert.True(doc.IsModified);
+        Assert.False(doc.HasSignatures);
+        var field = Assert.Single(doc.EmptySignatureFields);
+        Assert.Equal("Approving official", field.Title);
+        Assert.Equal(1, field.Position);
+        Assert.Equal(1, doc.CurrentPageIndex);
+
+        await _vm.SaveCommand.ExecuteAsync(null);
+        await Settle(() => !doc.IsCheckingSignatures && doc.HasEmptySignatureFields);
+        Assert.False(doc.IsModified);
+        Assert.Single(new PdfSharpSignatureFields().FindEmpty(path));
+
+        // Later: sign into it.
+        AddCertificate();
+        await _vm.RefreshCertificatesCommand.ExecuteAsync(null);
+        var output = _dir.File("doc (signed).pdf");
+        _dialogs.SaveAnswers.Enqueue(output);
+        await _vm.SignFieldCommand.ExecuteAsync(doc.EmptySignatureFields[0]);
+        await Settle(() => !doc.IsCheckingSignatures && doc.HasSignatures);
+        Assert.Equal(output, doc.FilePath);
+        Assert.Equal(SignatureStatus.ValidUntrusted, Assert.Single(doc.Signatures).Info.Status);
+        Assert.False(doc.HasEmptySignatureFields);
+    }
 }

@@ -30,6 +30,7 @@ public sealed class PdfSharpWriter : IPdfWriter
             else PdfFiles.CopyInfo(input, result);
             foreach (var planned in pages)
                 PdfFiles.AddPage(result, input, planned.SourceIndex, planned.QuarterTurns, sourceName);
+            PdfFiles.KeepFormFields(result, [input]);
             return result;
         }
         catch
@@ -43,13 +44,23 @@ public sealed class PdfSharpWriter : IPdfWriter
     {
         if (sources.Count == 0) throw new PdfWriteException("Choose at least one file to merge.");
         using var result = new PdfDocument();
-        for (var s = 0; s < sources.Count; s++)
+        var inputs = new List<PdfDocument>();
+        try
         {
-            using var input = PdfFiles.OpenForImport(sources[s]);
-            if (s == 0) PdfFiles.CopyInfo(input, result);
-            for (var i = 0; i < input.PageCount; i++) result.AddPage(input.Pages[i]);
+            for (var s = 0; s < sources.Count; s++)
+            {
+                var input = PdfFiles.OpenForImport(sources[s]);
+                inputs.Add(input);
+                if (s == 0) PdfFiles.CopyInfo(input, result);
+                for (var i = 0; i < input.PageCount; i++) result.AddPage(input.Pages[i]);
+            }
+            PdfFiles.KeepFormFields(result, inputs);
+            PdfFiles.Save(result, output);
         }
-        PdfFiles.Save(result, output);
+        finally
+        {
+            foreach (var input in inputs) input.Dispose();
+        }
     }
 
     public IReadOnlyList<string> Split(string source, IReadOnlyList<PageRange> ranges, string outputDirectory)
@@ -66,6 +77,7 @@ public sealed class PdfSharpWriter : IPdfWriter
             using var part = new PdfDocument();
             PdfFiles.CopyInfo(input, part);
             for (var i = range.Start; i <= range.End; i++) part.AddPage(input.Pages[i]);
+            PdfFiles.KeepFormFields(part, [input]);
             var path = UniquePath(Path.Combine(outputDirectory, $"{baseName} (pages {range}).pdf"));
             PdfFiles.Save(part, path);
             written.Add(path);

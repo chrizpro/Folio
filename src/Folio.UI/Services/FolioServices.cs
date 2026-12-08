@@ -25,6 +25,9 @@ public sealed record FolioServices(
     /// <summary>Writes notes into PDFs as standard annotations.</summary>
     public Documents.INoteWriter Notes { get; init; } = new Pdf.Pdfium.PdfiumNoteWriter();
 
+    /// <summary>Finds and adds empty signature fields.</summary>
+    public ISignatureFields SignatureFields { get; init; } = new PdfSharpSignatureFields();
+
 #pragma warning disable CA1416 // CreateForPlatform checks the OS itself and falls back off Windows.
     public static FolioServices CreateDefault() => new(
         new PdfiumEngine(), new PdfSharpWriter(), new PdfSharpComposer(), new PdfSharpSigner(), new SystemCertificateStore(),

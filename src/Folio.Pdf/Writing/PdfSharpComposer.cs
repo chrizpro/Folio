@@ -49,6 +49,7 @@ public sealed class PdfSharpComposer : IPdfComposer
             else result.Info.Creator = "Folio";
 
             ApplyStamps(result, options);
+            PdfFiles.KeepFormFields(result, imports.Values);
             PdfFiles.Save(result, output);
         }
         finally

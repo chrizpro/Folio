@@ -98,6 +98,29 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public bool HasOutline => Outline.Count > 0;
     public bool HasSignatures => Signatures.Count > 0;
 
+    /// <summary>Signature fields waiting to be signed.</summary>
+    public ObservableCollection<SignatureFieldViewModel> EmptySignatureFields { get; } = [];
+
+    public bool HasEmptySignatureFields => EmptySignatureFields.Count > 0;
+
+    /// <summary>Nothing to show in the Signatures panel: no signatures and no fields to sign.</summary>
+    public bool HasNoSignatureItems => !HasSignatures && !HasEmptySignatureFields;
+
+    /// <summary>The empty signature field under a point on page <paramref name="position"/> (page points as shown), if any.</summary>
+    public SignatureFieldViewModel? SignatureFieldAt(int position, double x, double y)
+    {
+        if (position < 0 || position >= Pages.Count) return null;
+        var page = Pages[position];
+        var shown = page.DisplaySizePoints;
+        var before = (page.QuarterTurns & 1) == 0 ? shown : new PageSize(shown.Height, shown.Width);
+        return EmptySignatureFields.FirstOrDefault(f =>
+        {
+            if (f.Position != position) return false;
+            var r = f.Field.Rect.Rotated(before, page.QuarterTurns);
+            return x >= r.X && x <= r.X + r.Width && y >= r.Y && y <= r.Y + r.Height;
+        });
+    }
+
     [ObservableProperty] private string _signatureStatus = "";
     [ObservableProperty] private bool _isCheckingSignatures;
 
@@ -248,16 +271,27 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         var load = ++_signatureLoad;
         Signatures.Clear();
+        EmptySignatureFields.Clear();
         OnPropertyChanged(nameof(HasSignatures));
+        OnPropertyChanged(nameof(HasEmptySignatureFields));
+        OnPropertyChanged(nameof(HasNoSignatureItems));
         SignatureStatus = "";
         var pdf = _pdf;
         IsCheckingSignatures = true;
         try
         {
-            var found = await Task.Run(pdf.GetSignatures);
+            var (found, fields) = await Task.Run(() => (pdf.GetSignatures(), pdf.GetEmptySignatureFields()));
             if (load != _signatureLoad || _disposed) return;
             foreach (var info in found) Signatures.Add(new SignatureViewModel(info));
+            foreach (var field in fields)
+            {
+                var position = PositionOfSource(field.PageIndex);
+                EmptySignatureFields.Add(new SignatureFieldViewModel(field, position));
+            }
             SignatureStatus = DescribeSignatures(found);
+            if (fields.Count > 0)
+                SignatureStatus = (found.Count == 0 ? "" : SignatureStatus + " ") +
+                                  (fields.Count == 1 ? "1 signature field is waiting to be signed." : $"{fields.Count} signature fields are waiting to be signed.");
         }
         catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException)
         {
@@ -268,6 +302,8 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
             {
                 IsCheckingSignatures = false;
                 OnPropertyChanged(nameof(HasSignatures));
+                OnPropertyChanged(nameof(HasEmptySignatureFields));
+                OnPropertyChanged(nameof(HasNoSignatureItems));
             }
         }
     }

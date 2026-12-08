@@ -193,7 +193,8 @@ public sealed class ScreenshotTests
         var pdf = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_PDF");
         if (string.IsNullOrEmpty(outDir) || string.IsNullOrEmpty(pdf)) return;
         Directory.CreateDirectory(outDir);
-        using var vm = new MainWindowViewModel(FolioServices.CreateDefault(), new FakeDialogs());
+        var dialogs = new FakeDialogs();
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault(), dialogs);
         var window = new MainWindow { DataContext = vm, Width = 1500, Height = 900 };
         window.Show();
         await vm.OpenFilesAsync([pdf]);
@@ -236,6 +237,18 @@ public sealed class ScreenshotTests
         vm.SetReadingModeCommand.Execute("Book");
         d.FitPage();
         await Shot("13-book-notes.png");
+
+        // An empty signature field, listed in the Signatures panel.
+        vm.SetReadingModeCommand.Execute("Continuous");
+        dialogs.PromptAnswers.Enqueue("Approving official");
+        vm.AddSignatureFieldCommand.Execute(null);
+        await vm.SignAtAsync(d.Pages[74], new PageRect(330, 640, 220, 72));
+        for (var i = 0; i < 200 && !d.HasEmptySignatureFields; i++) await Task.Delay(20);
+        d.FitPage();
+        d.GoToPage(74);
+        vm.IsSignaturesPanel = true;
+        vm.IsSignTab = true;
+        await Shot("14-signature-field.png");
         window.Close();
     }
 }

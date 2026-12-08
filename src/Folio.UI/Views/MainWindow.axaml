@@ -342,6 +342,9 @@
                           Classes.active="{Binding IsPlacingSignature}"
                           ToolTip.Tip="Drag a box on a page; Folio signs and saves a signed copy" />
             <c:ToolButton Icon="{StaticResource Icon.Shield}" Label="Sign invisibly" Command="{Binding SignInvisiblyCommand}" ToolTip.Tip="Sign without a visible signature block" />
+            <c:ToolButton Icon="{StaticResource Icon.SignField}" Label="Signature field" Command="{Binding AddSignatureFieldCommand}"
+                          Classes.active="{Binding IsPlacingField}"
+                          ToolTip.Tip="Add an empty signature block: drag a box where someone should sign. They can sign it here, in Acrobat or in another reader" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.Verify}" Label="Signatures" Command="{Binding ShowSignaturesCommand}" ToolTip.Tip="Check the signatures in this document" />
           </StackPanel>
@@ -618,6 +621,7 @@
             </StackPanel>
             <Panel>
               <ScrollViewer>
+                <StackPanel>
                 <ItemsControl x:Name="SignatureList" ItemsSource="{Binding ActiveDocument.Signatures}" Margin="10,0,10,10">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SignatureViewModel">
@@ -642,10 +646,40 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <StackPanel Margin="10,0,10,10" Spacing="0" IsVisible="{Binding ActiveDocument.HasEmptySignatureFields, FallbackValue=False}">
+                  <TextBlock Classes="caption" Text="Waiting to be signed" Margin="4,4,0,6" />
+                  <ItemsControl x:Name="SignatureFieldList" ItemsSource="{Binding ActiveDocument.EmptySignatureFields}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SignatureFieldViewModel">
+                        <Border Background="{DynamicResource FolioCardBrush}" CornerRadius="6" Padding="10,8" Margin="0,0,0,8"
+                                BorderBrush="{DynamicResource FolioBorderBrush}" BorderThickness="1">
+                          <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="accent" Content="Sign" VerticalAlignment="Center" Margin="8,0,0,0"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SignFieldCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="Sign into this field with the certificate chosen on the Sign tab" />
+                            <Button DockPanel.Dock="Right" Classes="statusButton" VerticalAlignment="Center"
+                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).GoToFieldCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="Show it">
+                              <Path Classes="statusGlyph" Data="{StaticResource Icon.Next}" Width="13" Height="13" Stretch="Uniform" RenderTransform="rotate(-90deg)" />
+                            </Button>
+                            <Border DockPanel.Dock="Left" Classes="sigBadge" VerticalAlignment="Top" Margin="0,1,10,0">
+                              <Path Data="{StaticResource Icon.SignField}" Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource FolioChromeBrush}" StrokeThickness="1.4" />
+                            </Border>
+                            <StackPanel Spacing="2">
+                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Classes="caption" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                </StackPanel>
               </ScrollViewer>
               <TextBlock Classes="muted" Margin="14,4" TextWrapping="Wrap"
-                         Text="No digital signatures. Use the Sign tab to sign with your CAC."
-                         IsVisible="{Binding !ActiveDocument.HasSignatures, FallbackValue=False}" />
+                         Text="No digital signatures. Use the Sign tab to sign with your CAC, or to add a signature field for someone else to sign."
+                         IsVisible="{Binding ActiveDocument.HasNoSignatureItems, FallbackValue=False}" />
             </Panel>
           </DockPanel>
         </Panel>

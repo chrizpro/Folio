@@ -11,13 +11,35 @@ public sealed record SignaturePlacement(int PageIndex, PageRect Rect);
 /// <summary>Everything needed to sign a document.</summary>
 /// <param name="Placement">Where to draw the signature, or null for an invisible signature.</param>
 /// <param name="Info">Document properties to write, or null to keep the source's.</param>
+/// <param name="FieldName">An empty signature field this signature fills: it's replaced by the signature, in its place.</param>
 public sealed record SignatureRequest(
     X509Certificate2 Certificate,
     string Reason = "",
     string Location = "",
     string ContactInfo = "",
     SignaturePlacement? Placement = null,
-    DocumentInfo? Info = null);
+    DocumentInfo? Info = null,
+    string? FieldName = null);
+
+/// <summary>An unsigned signature field: a "sign here" box someone can sign later, in Folio, Acrobat or another reader.</summary>
+/// <param name="PageIndex">The page (in the document's own order).</param>
+/// <param name="Rect">The box in points, origin top-left of the page as displayed (rotation applied).</param>
+/// <param name="Label">Who should sign, or what the signature is for (shown under the line); may be empty.</param>
+public sealed record SignatureField(string Name, int PageIndex, PageRect Rect, string Label = "");
+
+/// <summary>Finds and adds empty signature fields.</summary>
+public interface ISignatureFields
+{
+    /// <summary>The document's signature fields that haven't been signed yet.</summary>
+    IReadOnlyList<SignatureField> FindEmpty(string path);
+
+    /// <summary>
+    /// Writes <paramref name="pages"/> of <paramref name="source"/> to <paramref name="output"/> with an empty signature
+    /// field added (its page index counts in <paramref name="pages"/>' order).
+    /// </summary>
+    /// <exception cref="PdfWriteException">The file couldn't be written.</exception>
+    void Add(string source, IReadOnlyList<PlannedPage> pages, string output, SignatureField field, DocumentInfo? info);
+}
 
 /// <summary>Writes a digitally signed copy of a document.</summary>
 public interface IPdfSigner

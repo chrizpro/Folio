@@ -246,6 +246,13 @@ public partial class MainWindow : Window
                 return;
             }
         }
+        if (!add && !extend && e.ClickCount == 1 && _document.SignatureFieldAt(position, x, y) is { } field && _viewModel is { } vm)
+        {
+            vm.IsSignaturesPanel = true;
+            vm.StatusMessage = $"Signature field \"{field.Title}\": press Sign in the Signatures panel to sign it";
+            e.Handled = true;
+            return;
+        }
         if (e.ClickCount >= 2)
         {
             _document.SelectUnitAt(position, x, y, paragraph: e.ClickCount >= 3, add);

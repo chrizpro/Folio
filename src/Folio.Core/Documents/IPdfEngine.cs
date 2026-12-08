@@ -31,6 +31,9 @@ public interface IPdfDocument : IDisposable
     /// <summary>Every digital signature in the file, each checked against the bytes it covers.</summary>
     IReadOnlyList<SignatureInfo> GetSignatures();
 
+    /// <summary>Signature fields nobody has signed yet ("sign here" boxes).</summary>
+    IReadOnlyList<Signing.SignatureField> GetEmptySignatureFields();
+
     /// <summary>The page's text in reading order, or "" for a page with none (a scan, a picture).</summary>
     string GetPageText(int pageIndex);
 

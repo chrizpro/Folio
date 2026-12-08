@@ -165,7 +165,10 @@ internal sealed class PdfiumDocument : IPdfDocument
             {
                 var signature = fpdf_signature.FPDF_GetSignatureObject(doc, i);
                 if (signature is null || signature.__Instance == IntPtr.Zero) continue;
-                found.Add((i, ReadByteRange(signature), ReadContents(signature), ReadAscii(signature, subFilter: true),
+                // An empty signature field ("sign here") isn't a signature yet.
+                var contents = ReadContents(signature);
+                if (contents.Length == 0) continue;
+                found.Add((i, ReadByteRange(signature), contents, ReadAscii(signature, subFilter: true),
                     Native.ReadUtf16((buf, len) => fpdf_signature.FPDFSignatureObjGetReason(signature, buf, len)).Trim(),
                     FormatPdfDate(ReadAscii(signature, subFilter: false))));
             }
@@ -178,6 +181,23 @@ internal sealed class PdfiumDocument : IPdfDocument
         foreach (var s in found)
             results.Add(Signing.SignatureVerifier.Verify(s.Index, file, s.Range, s.Contents, s.SubFilter, s.Reason, s.Time));
         return results;
+    }
+
+    public IReadOnlyList<Folio.Signing.SignatureField> GetEmptySignatureFields()
+    {
+        // Only files with a form can have fields; PDFsharp reads them (PDFium's form API needs a form environment).
+        lock (PdfiumEngine.Sync)
+        {
+            if (fpdf_signature.FPDF_GetSignatureCount(Document) <= 0) return [];
+        }
+        try
+        {
+            return new Signing.PdfSharpSignatureFields().FindEmpty(FilePath);
+        }
+        catch (Exception e) when (e is Folio.Organize.PdfWriteException or IOException or InvalidOperationException)
+        {
+            return [];
+        }
     }
 
     private static int[] ReadByteRange(FpdfSignatureT signature)
