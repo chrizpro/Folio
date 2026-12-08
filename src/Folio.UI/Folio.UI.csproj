@@ -12,6 +12,9 @@
     <ProjectReference Include="..\Folio.Pdf\Folio.Pdf.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Folio.Desktop" />
     <InternalsVisibleTo Include="Folio.UI.Tests" />
   </ItemGroup>

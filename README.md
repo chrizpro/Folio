@@ -107,6 +107,21 @@ page numbers, watermark, document properties). Commands change only the unsaved 
 Some PDFs open fine in viewers but use syntax PDFsharp (the writer) rejects. When that happens Folio has
 PDFium write a clean copy in memory and edits that instead; the file on disk is only read.
 
+## Building a release and the installer
+
+```powershell
+./build/publish.ps1            # runs the tests, publishes, then builds the installer
+./build/publish.ps1 -SkipTests
+```
+
+- The app goes to `artifacts/publish/win-x64`: self-contained win-x64, ReadyToRun, so users don't need .NET installed (~125 MB).
+- The installer goes to `artifacts/installer/Folio-Setup-<version>.exe`. It needs [Inno Setup 6](https://jrsoftware.org/isdl.php); without it the script still publishes the app folder.
+- The script is `installer/Folio.iss`. By default it installs per user with no admin rights, and offers "all users".
+- Shortcuts: Start menu, plus an optional desktop icon.
+- PDFs: it adds Folio to "Open with" for PDFs without taking over the default PDF app, and uninstalls cleanly. Settings in `%APPDATA%\Folio` are kept.
+- The version comes from `Directory.Build.props`. Pass `-Version 1.2.3` to override it.
+- On startup a splash shows while PDFium loads and the main window is built.
+
 ## Known limits (next steps)
 
 - Signing writes a fresh copy, so signatures already in that file stop verifying (Folio warns first);

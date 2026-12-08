@@ -23,6 +23,9 @@ public sealed class PdfiumEngine : IPdfEngine
         }
     }
 
+    /// <summary>Loads PDFium ahead of the first document (the splash screen calls this).</summary>
+    public static void Warmup() => EnsureInitialized();
+
     public IPdfDocument Open(string path, string? password = null)
     {
         if (!File.Exists(path))

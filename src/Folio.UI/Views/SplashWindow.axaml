@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Folio.Views.SplashWindow"
+        Title="Folio"
+        Width="440" Height="260" CanResize="False"
+        SystemDecorations="None" ShowInTaskbar="True" Topmost="False"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://Folio.UI/Assets/folio-256.png"
+        Background="Transparent" TransparencyLevelHint="Transparent">
+  <Border Background="{DynamicResource FolioChromeBrush}" BorderBrush="{DynamicResource FolioBorderStrongBrush}"
+          BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Orientation="Horizontal" Spacing="22" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Image Source="avares://Folio.UI/Assets/folio-256.png" Width="92" Height="92" />
+        <StackPanel VerticalAlignment="Center" Spacing="4">
+          <TextBlock Text="Folio" FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource FolioTextBrush}" />
+          <TextBlock Text="View · organize · create · read · sign" FontSize="13" Foreground="{DynamicResource FolioTextMutedBrush}" />
+          <TextBlock x:Name="VersionText" FontSize="11.5" Foreground="{DynamicResource FolioTextDimBrush}" Margin="0,6,0,0" />
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Row="1" Margin="24,0,24,20" Spacing="8">
+        <TextBlock x:Name="StatusText" Text="Starting…" FontSize="11.5" Foreground="{DynamicResource FolioTextMutedBrush}" />
+        <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="{DynamicResource FolioAccentBrush}"
+                     Background="{DynamicResource FolioBorderBrush}" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

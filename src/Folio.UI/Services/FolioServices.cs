@@ -22,7 +22,9 @@ public sealed record FolioServices(
     /// <summary>Where preferences are kept; null keeps them in memory only (tests).</summary>
     public Settings.SettingsStore? Settings { get; init; }
 
+#pragma warning disable CA1416 // CreateForPlatform checks the OS itself and falls back off Windows.
     public static FolioServices CreateDefault() => new(
         new PdfiumEngine(), new PdfSharpWriter(), new PdfSharpComposer(), new PdfSharpSigner(), new SystemCertificateStore(),
         new CodexCliAssistant(), SapiSpeechEngine.CreateForPlatform());
+#pragma warning restore CA1416
 }

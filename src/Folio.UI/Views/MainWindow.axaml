@@ -9,6 +9,7 @@
         x:Class="Folio.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding WindowTitle}"
+        Icon="avares://Folio.UI/Assets/folio-256.png"
         Width="1360" Height="880" MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
@@ -116,11 +117,8 @@
             <Path Data="{StaticResource Icon.WinClose}" Width="12" Height="12" Stretch="None" StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextBrush}" />
           </Button>
         </StackPanel>
-        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="5" Margin="10,0,4,0" VerticalAlignment="Center"
-                Background="{DynamicResource FolioAccentBrush}" IsHitTestVisible="False">
-          <TextBlock Text="F" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource FolioOnAccentBrush}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
+        <Image DockPanel.Dock="Left" Source="avares://Folio.UI/Assets/folio-64.png" Width="20" Height="20" Margin="12,0,6,0"
+               VerticalAlignment="Center" IsHitTestVisible="False" />
       <Menu DockPanel.Dock="Left" VerticalAlignment="Center">
         <MenuItem Header="_File">
           <MenuItem Header="_New blank PDF" Command="{Binding NewBlankCommand}" InputGesture="Ctrl+N" />

@@ -8,6 +8,9 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Folio</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <Company>Folio</Company>
+    <Copyright>© 2026 Folio</Copyright>
+    <Description>Folio — view, organize, create, read aloud and sign PDFs.</Description>
   </PropertyGroup>
 </Project>
