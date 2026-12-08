@@ -83,6 +83,20 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
   settings (gear in the title bar) or on the View tab.
 - In the **Outline** panel, Ctrl- or Shift-click chapters or sections, then **Read aloud** to hear just the pages they cover.
 
+## Notes and highlights
+
+- **Highlight** (Home, Ctrl+H) marks the selected text. **Note** (Ctrl+M) highlights the selection and opens its
+  comment box; with nothing selected it pins a note to the page. Right-click a page for **Add note here**.
+- The **Notes** panel (left rail) lists every note in page order: click a card to go there, type to comment,
+  pick one of four colours, delete, or **Copy all** as Markdown. Clicking a note on the page opens its card.
+- Notes are standard PDF highlight and text annotations, so Acrobat, Edge and other readers show them. They're
+  saved with **Save**; page edits carry them along. Saving into a signed file breaks its signatures (you're asked).
+
+## Reading modes (View tab)
+
+- **Continuous** scrolls through every page. **Book** shows two pages side by side (the cover alone, like a
+  printed book). **Page** shows one page at a time: scroll past the page's end and it turns to the next.
+
 ## Settings
 
 The gear in the title bar holds Folio's few settings, saved to `%APPDATA%\Folio\settings.json`:

@@ -185,4 +185,57 @@ public sealed class ScreenshotTests
         Services.ThemeService.ApplyTheme("Dark");
         window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task Capture_notes()
+    {
+        var outDir = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_DIR");
+        var pdf = Environment.GetEnvironmentVariable("FOLIO_SCREENSHOT_PDF");
+        if (string.IsNullOrEmpty(outDir) || string.IsNullOrEmpty(pdf)) return;
+        Directory.CreateDirectory(outDir);
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault(), new FakeDialogs());
+        var window = new MainWindow { DataContext = vm, Width = 1500, Height = 900 };
+        window.Show();
+        await vm.OpenFilesAsync([pdf]);
+
+        async Task Shot(string name)
+        {
+            for (var i = 0; i < 60; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                window.UpdateLayout();
+                await Task.Delay(15);
+            }
+            window.CaptureRenderedFrame()?.Save(Path.Combine(outDir, name));
+        }
+
+        var d = vm.ActiveDocument!;
+        d.SetZoom(1.0);
+        d.GoToPage(25);
+        var layout = d.LayoutFor(25);
+        (double, double) At(int i) => (layout.Boxes[i].X + 1, layout.Boxes[i].Y + 2);
+        void Paragraph(string start)
+        {
+            var (x, y) = At(layout.Text.IndexOf(start, StringComparison.Ordinal) + 2);
+            d.SelectUnitAt(25, x, y, paragraph: true, add: false);
+        }
+        Paragraph("A pip is");
+        var pip = d.HighlightSelection()[0];
+        pip.Text = "Key definition: a pip is the smallest standard price move.";
+        Paragraph("Before I finish");
+        var units = d.HighlightSelection()[0];
+        units.SetColorCommand.Execute(PdfNote.Colors[2]);
+        var page = d.AddPageNote(25, 560, 90)!;
+        page.Text = "Compare with the lot-size table on p. 25.";
+        page.SetColorCommand.Execute(PdfNote.Colors[3]);
+        d.ClearTextSelection();
+        vm.ShowNote(pip);
+        await Shot("12-notes.png");
+
+        vm.SetReadingModeCommand.Execute("Book");
+        d.FitPage();
+        await Shot("13-book-notes.png");
+        window.Close();
+    }
 }

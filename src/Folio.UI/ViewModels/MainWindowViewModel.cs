@@ -27,6 +27,7 @@ public enum SidePanel
     Outline,
     Search,
     Signatures,
+    Notes,
 }
 
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
@@ -117,6 +118,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public bool IsOutlinePanel { get => SidePanel == SidePanel.Outline; set { if (value) ShowPanel(SidePanel.Outline); } }
     public bool IsSearchPanel { get => SidePanel == SidePanel.Search; set { if (value) ShowPanel(SidePanel.Search); } }
     public bool IsSignaturesPanel { get => SidePanel == SidePanel.Signatures; set { if (value) ShowPanel(SidePanel.Signatures); } }
+    public bool IsNotesPanel { get => SidePanel == SidePanel.Notes; set { if (value) ShowPanel(SidePanel.Notes); } }
 
     private void ShowPanel(SidePanel panel)
     {
@@ -141,6 +143,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsOutlinePanel));
         OnPropertyChanged(nameof(IsSearchPanel));
         OnPropertyChanged(nameof(IsSignaturesPanel));
+        OnPropertyChanged(nameof(IsNotesPanel));
     }
 
     partial void OnIsInspectorOpenChanged(bool value) => OnPropertyChanged(nameof(ShowInspector));
@@ -189,7 +192,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RotateRightCommand, DeletePagesCommand, MoveUpCommand, MoveDownCommand, ExtractPagesCommand, SplitCommand,
         FindCommand, InsertBlankPageCommand, InsertImagesCommand, InsertPdfCommand, AddPageNumbersCommand,
         AddWatermarkCommand, PlaceSignatureCommand, SignInvisiblyCommand, ApplyZoomEntryCommand, RotateThisPageLeftCommand,
-        RotateThisPageRightCommand, ZoomToCommand,
+        RotateThisPageRightCommand, ZoomToCommand, HighlightCommand, AddNoteCommand, CopyNotesCommand,
     ];
 
     private bool CanUseDocument() => ActiveDocument is not null && !IsBusy;
@@ -284,6 +287,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public async Task SaveToAsync(DocumentViewModel document, string path)
     {
         if (!await ConfirmBreaksSignaturesAsync(document, "Saving")) return;
+        if (!await FlushNotesAsync(document)) return;
         var plan = document.Plan;
         var source = document.WorkingPath;
         var info = document.EditedInfo;
@@ -390,6 +394,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             $"{Path.GetFileNameWithoutExtension(d.FileName)} ({label}).pdf");
         if (path is null) return;
 
+        if (!await FlushNotesAsync(d)) return;
         var source = d.WorkingPath;
         var info = d.EditedInfo;
         await RunBusyAsync($"Extracting {label}…", async () =>
@@ -440,6 +445,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var folder = await _dialogs.PickFolderAsync("Save the split files in");
         if (folder is null) return;
 
+        if (!await FlushNotesAsync(d)) return;
         var source = d.WorkingPath;
         await RunBusyAsync($"Splitting into {ranges.Count} files…", async () =>
         {
@@ -534,6 +540,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         int goTo, string done)
     {
         if (!await ConfirmBreaksSignaturesAsync(d, "Changing the pages")) return;
+        var before = d.WorkingPath;
+        if (!await FlushNotesAsync(d)) return;
+        // The pages came from the working copy; after writing the notes into it that's a new file.
+        pages = pages.Select(p => p is PdfPageSource s && string.Equals(s.Path, before, StringComparison.OrdinalIgnoreCase)
+            ? s with { Path = d.WorkingPath } : p).ToList();
         options = options with { Info = d.EditedInfo };
         await RunBusyAsync(message, async () =>
         {
@@ -543,6 +554,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             d.ReplaceWorkingCopy(pdf, goTo);
             StatusMessage = $"{done} — save to keep the change";
         });
+    }
+
+    /// <summary>
+    /// Writes changed notes into a new working copy, so whatever reads the working file next (save, page edits,
+    /// extract, sign) includes them. False if that failed (the user has been told).
+    /// </summary>
+    internal async Task<bool> FlushNotesAsync(DocumentViewModel d)
+    {
+        if (!d.HasNoteChanges) return true;
+        var pending = d.PendingNotes();
+        var source = d.WorkingPath;
+        try
+        {
+            var working = NewWorkingPath();
+            await Task.Run(() => _services.Notes.Write(source, pending, working));
+            var pdf = await Task.Run(() => _engine.Open(working));
+            d.AdoptNotesCopy(pdf);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or PdfWriteException or InvalidOperationException)
+        {
+            await _dialogs.ShowMessageAsync("Couldn't write the notes", e.Message);
+            return false;
+        }
     }
 
     private int InsertPosition(DocumentViewModel d) => Math.Min(d.Pages.Count, d.CurrentPageIndex + 1);
@@ -774,6 +809,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (path is null) return;
 
         var request = new SignatureRequest(certificate.Certificate, SignReason.Trim(), SignLocation.Trim(), "", placement, d.EditedInfo);
+        if (!await FlushNotesAsync(d)) return;
         var source = d.WorkingPath;
         var pages = d.Plan.Pages;
         var message = certificate.IsSmartCard ? "Signing — enter your PIN when Windows asks…" : "Signing…";

@@ -37,6 +37,9 @@ public interface IPdfDocument : IDisposable
     /// <summary>The page's characters with their boxes, for selecting text.</summary>
     PageTextLayout GetTextLayout(int pageIndex);
 
+    /// <summary>The notes (highlights and sticky-note comments) on a page. Folio draws these itself.</summary>
+    IReadOnlyList<PdfNote> GetNotes(int pageIndex);
+
     /// <summary>Finds every occurrence of <paramref name="text"/>, in page order.</summary>
     IReadOnlyList<SearchHit> Search(string text, bool matchCase, CancellationToken cancellationToken = default);
 }

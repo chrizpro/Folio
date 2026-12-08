@@ -78,6 +78,26 @@ public sealed class PageTextLayout(string text, IReadOnlyList<PageRect> boxes)
     }
 
     /// <summary>The text of [start, end) with PDF line breaks as spaces and soft hyphens at line ends removed.</summary>
+    /// <summary>The text whose characters sit inside <paramref name="rects"/> (a highlight's lines), cleaned up.</summary>
+    public string TextInside(IReadOnlyList<PageRect> rects)
+    {
+        int first = -1, last = -1;
+        var chars = new System.Text.StringBuilder();
+        for (var i = 0; i < Length; i++)
+        {
+            var b = Boxes[i];
+            if (b.Width <= 0 && b.Height <= 0) continue;
+            var cx = b.X + b.Width / 2;
+            var cy = b.Y + b.Height / 2;
+            if (!rects.Any(r => cx >= r.X && cx <= r.X + r.Width && cy >= r.Y && cy <= r.Y + r.Height)) continue;
+            if (first < 0) first = i;
+            else if (i > last + 1) chars.Append(' ');
+            chars.Append(Text[i]);
+            last = i;
+        }
+        return Clean(chars.ToString());
+    }
+
     public string TextFor(int start, int end)
     {
         start = Math.Clamp(start, 0, Length);

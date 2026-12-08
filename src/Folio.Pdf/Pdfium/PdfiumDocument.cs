@@ -14,6 +14,9 @@ internal sealed class PdfiumDocument : IPdfDocument
     private const int MaxOutlineItems = 20_000;
 
     private readonly PageSize[] _sizes;
+
+    // Pages whose notes are already marked hidden (in memory), so renders leave them for Folio to draw.
+    private readonly HashSet<int> _notesHidden = [];
     private FpdfDocumentT? _doc;
     private IntPtr _buffer;
 
@@ -75,6 +78,7 @@ internal sealed class PdfiumDocument : IPdfDocument
             if (Native.IsNull(page)) throw new InvalidOperationException($"Page {pageIndex + 1} couldn't be loaded.");
             try
             {
+                if (_notesHidden.Add(pageIndex)) PdfiumNotes.Read(page, hide: true);
                 unsafe
                 {
                     fixed (byte* p = pixels)
@@ -241,6 +245,26 @@ internal sealed class PdfiumDocument : IPdfDocument
             finally
             {
                 if (!Native.IsNull(textPage)) fpdf_text.FPDFTextClosePage(textPage);
+                fpdfview.FPDF_ClosePage(page);
+            }
+        }
+    }
+
+    public IReadOnlyList<PdfNote> GetNotes(int pageIndex)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(pageIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(pageIndex, PageCount);
+        lock (PdfiumEngine.Sync)
+        {
+            var page = fpdfview.FPDF_LoadPage(Document, pageIndex);
+            if (Native.IsNull(page)) return [];
+            try
+            {
+                _notesHidden.Add(pageIndex);
+                return PdfiumNotes.Read(page, hide: true);
+            }
+            finally
+            {
                 fpdfview.FPDF_ClosePage(page);
             }
         }

@@ -22,6 +22,9 @@ public sealed record FolioServices(
     /// <summary>Where preferences are kept; null keeps them in memory only (tests).</summary>
     public Settings.SettingsStore? Settings { get; init; }
 
+    /// <summary>Writes notes into PDFs as standard annotations.</summary>
+    public Documents.INoteWriter Notes { get; init; } = new Pdf.Pdfium.PdfiumNoteWriter();
+
 #pragma warning disable CA1416 // CreateForPlatform checks the OS itself and falls back off Windows.
     public static FolioServices CreateDefault() => new(
         new PdfiumEngine(), new PdfSharpWriter(), new PdfSharpComposer(), new PdfSharpSigner(), new SystemCertificateStore(),

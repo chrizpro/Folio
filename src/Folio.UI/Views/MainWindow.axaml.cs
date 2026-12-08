@@ -109,6 +109,8 @@ public partial class MainWindow : Window
             _viewModel.SearchFocusRequested -= FocusSearch;
             _viewModel.ChatChanged -= ScrollChatToEnd;
             _viewModel.ChatFocusRequested -= FocusChat;
+            _viewModel.NoteFocusRequested -= FocusNote;
+            _viewModel.CopyRequested -= CopyText;
         }
         _viewModel = DataContext as MainWindowViewModel;
         if (_viewModel is not null)
@@ -117,6 +119,8 @@ public partial class MainWindow : Window
             _viewModel.SearchFocusRequested += FocusSearch;
             _viewModel.ChatChanged += ScrollChatToEnd;
             _viewModel.ChatFocusRequested += FocusChat;
+            _viewModel.NoteFocusRequested += FocusNote;
+            _viewModel.CopyRequested += CopyText;
         }
         AttachDocument(_viewModel?.ActiveDocument);
     }
@@ -142,7 +146,16 @@ public partial class MainWindow : Window
 
     private void OnPagePointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_viewModel is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (_viewModel is null) return;
+        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+        {
+            // Remember where the page menu opened, for "Add note here".
+            _menuPoint = PageViewAt(e.Source) is { Page: { } p } v && _document is not null
+                ? (_document.Pages.IndexOf(p), ToPoints(v, e.GetPosition(v)))
+                : null;
+            return;
+        }
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         if (!_viewModel.IsPlacingSignature)
         {
             BeginSelecting(e);
@@ -222,6 +235,17 @@ public partial class MainWindow : Window
         var (x, y) = ToPoints(view, e.GetPosition(view));
         var add = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         var extend = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        // A click on a note shows it; comment icons take the click, highlights still let you select text.
+        if (!add && !extend && e.ClickCount == 1 && _document.NoteAt(position, x, y) is { } note)
+        {
+            if (note.IsComment || note.Text.Length > 0) _viewModel?.ShowNote(note);
+            else _document.ActiveNote = note;
+            if (note.IsComment)
+            {
+                e.Handled = true;
+                return;
+            }
+        }
         if (e.ClickCount >= 2)
         {
             _document.SelectUnitAt(position, x, y, paragraph: e.ClickCount >= 3, add);
@@ -262,6 +286,39 @@ public partial class MainWindow : Window
     }
 
     private void OnCopyClick(object? sender, RoutedEventArgs e) => CopySelection();
+
+    // ---- Notes -------------------------------------------------------------------------------------------------
+
+    private (int Position, (double X, double Y) Point)? _menuPoint;
+
+    private void OnAddNoteHereClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        if (_menuPoint is { Position: >= 0 } at) _viewModel.AddNoteAt(at.Position, at.Point.X, at.Point.Y);
+        else if (_viewModel.AddNoteCommand.CanExecute(null)) _viewModel.AddNoteCommand.Execute(null);
+    }
+
+    private void OnNoteCardTapped(object? sender, TappedEventArgs e)
+    {
+        // Typing in the comment box or pressing a card button shouldn't jump the view.
+        if ((e.Source as Visual)?.GetSelfAndVisualAncestors().Any(v => v is TextBox or Button) == true) return;
+        if ((sender as Control)?.DataContext is NoteViewModel note) note.GoCommand.Execute(null);
+    }
+
+    /// <summary>Scrolls the Notes panel to <paramref name="note"/> and puts the caret in its comment box.</summary>
+    private void FocusNote(NoteViewModel note) => Dispatcher.UIThread.Post(() =>
+    {
+        var box = NoteList.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => ReferenceEquals(t.DataContext, note));
+        if (box is null) return;
+        box.BringIntoView();
+        box.Focus();
+        box.CaretIndex = box.Text?.Length ?? 0;
+    }, DispatcherPriority.Background);
+
+    private async void CopyText(string text)
+    {
+        if (Clipboard is not null) await Clipboard.SetTextAsync(text);
+    }
 
     // ---- Title bar -----------------------------------------------------------------------------------------------
 

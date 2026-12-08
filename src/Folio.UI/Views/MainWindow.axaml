@@ -23,6 +23,8 @@
 
   <Window.KeyBindings>
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenCommand}" />
+    <KeyBinding Gesture="Ctrl+H" Command="{Binding HighlightCommand}" />
+    <KeyBinding Gesture="Ctrl+M" Command="{Binding AddNoteCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
     <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
@@ -167,6 +169,10 @@
           <MenuItem Header="_Copy selected text" Click="OnCopyClick" InputGesture="Ctrl+C" />
         </MenuItem>
         <MenuItem Header="_Document">
+          <MenuItem Header="_Highlight selection" Command="{Binding HighlightCommand}" InputGesture="Ctrl+H" />
+          <MenuItem Header="Add _note" Command="{Binding AddNoteCommand}" InputGesture="Ctrl+M" />
+          <MenuItem Header="Copy all notes" Command="{Binding CopyNotesCommand}" />
+          <Separator />
           <MenuItem Header="_First page" Command="{Binding FirstPageCommand}" />
           <MenuItem Header="_Previous page" Command="{Binding PreviousPageCommand}" InputGesture="Ctrl+PageUp" />
           <MenuItem Header="_Next page" Command="{Binding NextPageCommand}" InputGesture="Ctrl+PageDown" />
@@ -242,6 +248,11 @@
             <c:ToolButton Icon="{StaticResource Icon.Search}" Label="Find" Command="{Binding FindCommand}" ToolTip.Tip="Find text (Ctrl+F)" />
             <c:ToolButton Icon="{StaticResource Icon.Speaker}" Label="Read aloud" Command="{Binding ReadAloudCommand}"
                           ToolTip.Tip="Read the selected text (Ctrl-click passages on any page), the selected pages, or from this page on (Ctrl+Shift+R)" />
+            <Border Classes="ribbonRule" />
+            <c:ToolButton Icon="{StaticResource Icon.Highlight}" Label="Highlight" Command="{Binding HighlightCommand}"
+                          ToolTip.Tip="Highlight the selected text (Ctrl+H)" />
+            <c:ToolButton Icon="{StaticResource Icon.Note}" Label="Note" Command="{Binding AddNoteCommand}"
+                          ToolTip.Tip="Add a note to the selected text, or to this page (Ctrl+M)" />
             <c:ToolButton Icon="{StaticResource Icon.Assistant}" Label="Ask AI" Command="{Binding ToggleAssistantCommand}"
                           ToolTip.Tip="Ask the assistant to summarize, find things or run Folio commands (Ctrl+J)" />
           </StackPanel>
@@ -452,6 +463,7 @@
             <c:RailButton x:Name="OutlineRail" Icon="{StaticResource Icon.Outline}" GroupName="side" IsChecked="{Binding IsOutlinePanel}" ToolTip.Tip="Outline" />
             <c:RailButton x:Name="SearchRail" Icon="{StaticResource Icon.Search}" GroupName="side" IsChecked="{Binding IsSearchPanel}" ToolTip.Tip="Search (Ctrl+F)" />
             <c:RailButton x:Name="SignaturesRail" Icon="{StaticResource Icon.Verify}" GroupName="side" IsChecked="{Binding IsSignaturesPanel}" ToolTip.Tip="Signatures" />
+            <c:RailButton x:Name="NotesRail" Icon="{StaticResource Icon.Note}" GroupName="side" IsChecked="{Binding IsNotesPanel}" ToolTip.Tip="Notes" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -538,6 +550,66 @@
             </ListBox>
           </DockPanel>
 
+          <!-- Notes -->
+          <DockPanel IsVisible="{Binding IsNotesPanel}">
+            <DockPanel DockPanel.Dock="Top" Margin="14,12,8,8">
+              <Button DockPanel.Dock="Right" Classes="statusButton" Command="{Binding CopyNotesCommand}" ToolTip.Tip="Copy all notes (Markdown)">
+                <Path Classes="statusGlyph" Data="{StaticResource Icon.Copy}" Width="14" Height="14" Stretch="Uniform" />
+              </Button>
+              <Button DockPanel.Dock="Right" Classes="statusButton" Command="{Binding AddNoteCommand}" ToolTip.Tip="Add a note (Ctrl+M)">
+                <Path Classes="statusGlyph" Data="M2,7 H12 M7,2 V12" Width="12" Height="12" />
+              </Button>
+              <TextBlock Classes="panelTitle" Text="Notes" VerticalAlignment="Center" />
+            </DockPanel>
+            <Panel>
+              <ScrollViewer x:Name="NoteScroller">
+                <ItemsControl x:Name="NoteList" ItemsSource="{Binding ActiveDocument.Notes}" Margin="10,0,10,10">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NoteViewModel">
+                      <Border Classes="noteCard" Classes.active="{Binding IsActive}" Tapped="OnNoteCardTapped">
+                        <StackPanel Spacing="6">
+                          <DockPanel>
+                            <Button DockPanel.Dock="Right" Classes="statusButton" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete note">
+                              <Path Classes="statusGlyph" Data="{StaticResource Icon.Delete}" Width="13" Height="13" Stretch="Uniform" />
+                            </Button>
+                            <Border Width="10" Height="10" CornerRadius="5" Background="{Binding ColorBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding PageLabel}" VerticalAlignment="Center" />
+                            <TextBlock Classes="caption" Text="{Binding KindLabel, StringFormat=' · {0}'}" VerticalAlignment="Center" />
+                          </DockPanel>
+                          <Border BorderThickness="2,0,0,0" BorderBrush="{Binding ColorBrush}" Padding="8,1,0,1" IsVisible="{Binding HasQuote}">
+                            <TextBlock Text="{Binding Quote}" TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis"
+                                       FontSize="12" FontStyle="Italic" Foreground="{DynamicResource FolioTextMutedBrush}" />
+                          </Border>
+                          <TextBox Classes="noteBox" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Watermark="Add a comment…" />
+                          <DockPanel>
+                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{x:Static vm:NoteViewModel.ColorChoices}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NoteColorChoice">
+                                  <Button Classes="noteColor" ToolTip.Tip="Note colour"
+                                          Command="{Binding $parent[ItemsControl;1].((vm:NoteViewModel)DataContext).SetColorCommand}"
+                                          CommandParameter="{Binding Hex}">
+                                    <Border Width="12" Height="12" CornerRadius="6" Background="{Binding Brush}" />
+                                  </Button>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="caption" Text="{Binding WhenText}" VerticalAlignment="Center" />
+                          </DockPanel>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <TextBlock Classes="muted" Margin="14,4" TextWrapping="Wrap"
+                         Text="No notes yet. Select text and press Ctrl+H to highlight it, or Ctrl+M to add a note. Notes are saved in the PDF, so other PDF readers show them too."
+                         IsVisible="{Binding !ActiveDocument.HasNotes, FallbackValue=False}" />
+            </Panel>
+          </DockPanel>
+
           <!-- Signatures -->
           <DockPanel IsVisible="{Binding IsSignaturesPanel}">
             <StackPanel DockPanel.Dock="Top" Margin="14,12,14,8" Spacing="4">
@@ -607,6 +679,16 @@
                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="{Binding PageScrollBarVisibility}">
             <!-- Rows of pages: one each, or two-page spreads in book mode. -->
             <ItemsControl x:Name="PageList" ItemsSource="{Binding ActiveDocument.Rows}" HorizontalAlignment="Center" Padding="24">
+              <ItemsControl.ContextMenu>
+                <ContextMenu x:Name="PageMenu">
+                  <MenuItem Header="Highlight" Command="{Binding HighlightCommand}" InputGesture="Ctrl+H" />
+                  <MenuItem Header="Add note" Command="{Binding AddNoteCommand}" InputGesture="Ctrl+M" />
+                  <MenuItem Header="Add note here" Click="OnAddNoteHereClick" />
+                  <Separator />
+                  <MenuItem Header="Copy" Click="OnCopyClick" InputGesture="Ctrl+C" />
+                  <MenuItem Header="Read aloud" Command="{Binding ReadAloudCommand}" />
+                </ContextMenu>
+              </ItemsControl.ContextMenu>
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Spacing="{Binding ActiveDocument.RowSpacing, FallbackValue=16}" />

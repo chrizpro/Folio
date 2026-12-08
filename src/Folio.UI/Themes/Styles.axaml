@@ -179,6 +179,42 @@
   <Style Selector="Button.menuRow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
   </Style>
+  <!-- Notes panel -->
+  <Style Selector="Border.noteCard">
+    <Setter Property="Background" Value="{DynamicResource FolioCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.noteCard.active">
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioAccentBrush}" />
+  </Style>
+  <Style Selector="TextBox.noteBox">
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="7,5" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
+    <Setter Property="Cursor" Value="Ibeam" />
+  </Style>
+  <Style Selector="Button.noteColor">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="MinWidth" Value="18" />
+    <Setter Property="MinHeight" Value="18" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.noteColor:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
+  </Style>
   <!-- Title bar -->
   <Style Selector="Button.titleButton">
     <Setter Property="Width" Value="46" />

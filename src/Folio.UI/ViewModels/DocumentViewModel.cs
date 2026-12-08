@@ -186,8 +186,11 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         CurrentPageIndex = 0;
         Relayout();
         UpdatePageRows();
+        _notesInWorkingCopy = false;
+        _dirtyNotePages.Clear();
         UpdateModified();
         _ = LoadSignaturesAsync();
+        _ = LoadNotesAsync();
         OnPropertyChanged(nameof(FilePath));
         OnPropertyChanged(nameof(WorkingPath));
         OnPropertyChanged(nameof(IsUntitled));
@@ -236,7 +239,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     }
 
     private void UpdateModified() =>
-        IsModified = _hasPendingContent || !Plan.IsIdentity(_pdf.PageCount) || HasInfoEdits;
+        IsModified = _hasPendingContent || _notesInWorkingCopy || HasNoteChanges || !Plan.IsIdentity(_pdf.PageCount) || HasInfoEdits;
 
     // ---- Signatures ----------------------------------------------------------------------------------------
 
@@ -897,6 +900,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         UpdatePageRows();
         OnPropertyChanged(nameof(PageSizeText));
         RebuildSearchResults();
+        SortNotes();
     }
 
     // ---- Search --------------------------------------------------------------------------------------------
@@ -987,6 +991,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
             ? rects.Select(r => r.Rotated(page.BaseSize, page.QuarterTurns)).ToList()
             : [];
         page.ActiveHighlight = -1;
+        ApplyNoteMarks(page);
     }
 
     partial void OnSelectedSearchResultChanged(SearchResultViewModel? value)

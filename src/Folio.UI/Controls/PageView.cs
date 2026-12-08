@@ -134,6 +134,7 @@ public sealed class PageView : Control
             case nameof(PageViewModel.PlacementRect):
             case nameof(PageViewModel.SelectionRects):
             case nameof(PageViewModel.ReadingRects):
+            case nameof(PageViewModel.NoteMarks):
                 InvalidateVisual();
                 break;
         }
@@ -239,6 +240,42 @@ public sealed class PageView : Control
         InvalidateVisual();
     }
 
+    private static readonly IPen NoteIconPen = new Pen(new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x22, 0x26)), 1.3, lineCap: PenLineCap.Round);
+
+    /// <summary>
+    /// Highlights are a translucent wash in the note's colour; a highlight with a comment gets a small dot at its
+    /// start; page notes are a coloured square with lines. The active note is outlined.
+    /// </summary>
+    private static void DrawNotes(DrawingContext context, PageViewModel page, double sx, double sy)
+    {
+        foreach (var mark in page.NoteMarks)
+        {
+            var r = mark.Rect;
+            var rect = new Rect(r.X * sx, r.Y * sy, r.Width * sx, r.Height * sy);
+            var strong = new SolidColorBrush(mark.Color);
+            var outline = mark.IsActive ? new Pen(new SolidColorBrush(Darken(mark.Color)), 1.6) : null;
+            if (mark.IsComment)
+            {
+                var icon = new Rect(rect.Center.X - 10, rect.Center.Y - 10, 20, 20);
+                context.DrawRectangle(strong, outline ?? new Pen(new SolidColorBrush(Darken(mark.Color)), 1), icon, 4, 4);
+                for (var line = 0; line < 3; line++)
+                {
+                    var y = icon.Y + 6 + line * 4;
+                    context.DrawLine(NoteIconPen, new Point(icon.X + 5, y), new Point(icon.Right - (line == 2 ? 9 : 5), y));
+                }
+                continue;
+            }
+            var wash = new SolidColorBrush(Color.FromArgb(0x70, mark.Color.R, mark.Color.G, mark.Color.B));
+            var area = rect.Inflate(new Thickness(0.5, 1));
+            context.FillRectangle(wash, area);
+            if (outline is not null) context.DrawRectangle(outline, area);
+            if (mark.HasText)
+                context.DrawEllipse(new SolidColorBrush(Darken(mark.Color)), null, new Point(area.X - 3, area.Y + 1), 3.5, 3.5);
+        }
+    }
+
+    private static Color Darken(Color c) => Color.FromRgb((byte)(c.R * 0.6), (byte)(c.G * 0.6), (byte)(c.B * 0.6));
+
     public override void Render(DrawingContext context)
     {
         var bounds = new Rect(Bounds.Size);
@@ -250,6 +287,7 @@ public sealed class PageView : Control
         var points = page.DisplaySizePoints;
         var sx = bounds.Width / points.Width;
         var sy = bounds.Height / points.Height;
+        DrawNotes(context, page, sx, sy);
         if (page.PlacementRect is { } box)
             context.DrawRectangle(PlacementBrush, PlacementPen, new Rect(box.X * sx, box.Y * sy, box.Width * sx, box.Height * sy));
         foreach (var r in page.SelectionRects)

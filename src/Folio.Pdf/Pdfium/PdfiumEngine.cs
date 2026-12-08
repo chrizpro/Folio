@@ -87,6 +87,7 @@ internal static class Native
     public static bool IsNull(FpdfDestT? h) => h is null || h.__Instance == IntPtr.Zero;
     public static bool IsNull(FpdfTextpageT? h) => h is null || h.__Instance == IntPtr.Zero;
     public static bool IsNull(FpdfSchhandleT? h) => h is null || h.__Instance == IntPtr.Zero;
+    public static bool IsNull(FpdfAnnotationT? h) => h is null || h.__Instance == IntPtr.Zero;
 
     /// <summary>Reads a UTF-16LE string through PDFium's "ask for the length, then fill a buffer" pattern.</summary>
     public static string ReadUtf16(Func<IntPtr, uint, uint> read)

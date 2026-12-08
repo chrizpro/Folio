@@ -55,6 +55,9 @@ public sealed partial class PageViewModel : ObservableObject
     /// <summary>Selected text on this page, one rectangle per line, in displayed-page points.</summary>
     [ObservableProperty] private IReadOnlyList<PageRect> _selectionRects = [];
 
+    /// <summary>Notes on this page, in display coordinates (Folio draws them; PDFium is told to leave them out).</summary>
+    [ObservableProperty] private IReadOnlyList<NoteMark> _noteMarks = [];
+
     /// <summary>The part being read aloud, in displayed-page points.</summary>
     [ObservableProperty] private IReadOnlyList<PageRect> _readingRects = [];
 
