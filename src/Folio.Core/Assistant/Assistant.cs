@@ -256,7 +256,7 @@ public static class AssistantPrompt
         find          {"command":"find","text":"pip value"}                       highlights every match in the Search panel
         zoom          {"command":"zoom","value":"150%"}                           or "width" / "page"
         select        {"command":"select","pages":[3,4,5]}                        selects pages for later commands
-        rotate        {"command":"rotate","page":3,"degrees":90}                  any angle -360..360, clockwise
+        rotate        {"command":"rotate","page":3,"degrees":90}                  90, 180, 270 or -90 (whole page, clockwise)
         move          {"command":"move","page":7,"to":2}                          moves a page to a new position
         delete        {"command":"delete","pages":[4,5]}                          the user is asked to confirm
         extract       {"command":"extract","pages":"3-5"}                         the user picks where to save

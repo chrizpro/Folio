@@ -243,17 +243,6 @@
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding IsOrganizeTab}">
             <c:ToolButton Icon="{StaticResource Icon.RotateLeft}" Label="Rotate left" Command="{Binding RotateLeftCommand}" ToolTip.Tip="Selected pages, or the current page (Ctrl+[)" />
             <c:ToolButton Icon="{StaticResource Icon.RotateRight}" Label="Rotate right" Command="{Binding RotateRightCommand}" ToolTip.Tip="Selected pages, or the current page (Ctrl+])" />
-            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="6,0,2,0">
-              <TextBlock Classes="caption" Text="This page, degrees" />
-              <TextBox x:Name="AngleBox" Classes="compact" Text="{Binding PageAngle}" Width="84" Watermark="-360 to 360"
-                       ToolTip.Tip="Any angle from -360 to 360; positive turns clockwise. Quarter turns are lossless; other angles redraw the page.">
-                <TextBox.KeyBindings>
-                  <KeyBinding Gesture="Enter" Command="{Binding RotateCurrentPageCommand}" />
-                </TextBox.KeyBindings>
-              </TextBox>
-            </StackPanel>
-            <c:ToolButton Icon="{StaticResource Icon.RotateRight}" Label="Rotate page" Command="{Binding RotateCurrentPageCommand}"
-                          ToolTip.Tip="Turn just the current page by the angle at left" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.MoveUp}" Label="Move up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move selected pages one place earlier" />
             <c:ToolButton Icon="{StaticResource Icon.MoveDown}" Label="Move down" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move selected pages one place later" />
@@ -381,24 +370,53 @@
             </Style>
           </StackPanel.Styles>
           <TextBlock x:Name="PageStatusText" Text="{Binding PageStatus}" />
-          <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,-2,0,0" IsVisible="{Binding HasDocument}">
-            <TextBox x:Name="StatusZoomBox" Classes="statusBox" Text="{Binding ZoomEntry}" Width="50"
-                     ToolTip.Tip="Zoom: type 150, 150%, 1.5x, width or page, then Enter">
-              <TextBox.KeyBindings>
-                <KeyBinding Gesture="Enter" Command="{Binding ApplyZoomEntryCommand}" />
-              </TextBox.KeyBindings>
-            </TextBox>
-            <StackPanel Orientation="Horizontal" Spacing="2">
-              <Path Data="{StaticResource Icon.RotateRight}" Width="11" Height="11" Stretch="Uniform" StrokeThickness="1.3"
-                    StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource FolioTextMutedBrush}" VerticalAlignment="Center" />
-              <TextBox x:Name="StatusAngleBox" Classes="statusBox" Text="{Binding RotationEntry}" Width="50"
-                       ToolTip.Tip="This page's rotation: type any angle from 0 to 360 (90° steps are lossless), then Enter">
-                <TextBox.KeyBindings>
-                  <KeyBinding Gesture="Enter" Command="{Binding ApplyRotationEntryCommand}" />
-                </TextBox.KeyBindings>
-              </TextBox>
+          <!-- Zoom: − [60% ▾] +, the middle opens presets and a box to type any zoom. -->
+          <Border Classes="statusGroup" IsVisible="{Binding HasDocument}">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="statusButton" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out (Ctrl+−)">
+                <Path Classes="statusGlyph" Data="M2,6 H10" />
+              </Button>
+              <Button x:Name="ZoomMenuButton" Classes="statusButton value" ToolTip.Tip="Choose or type a zoom">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{Binding ZoomText}" />
+                  <Path Classes="statusGlyph" Data="M3,5 L6,8 L9,5" Width="8" Height="8" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="TopEdgeAlignedLeft">
+                    <StackPanel Width="150" Spacing="1">
+                      <TextBox x:Name="ZoomMenuBox" Classes="compact" Text="{Binding ZoomEntry}" Watermark="Type a zoom" Margin="0,0,0,6" />
+                    <Button Classes="menuRow" Content="50%" Command="{Binding ZoomToCommand}" CommandParameter="50" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="75%" Command="{Binding ZoomToCommand}" CommandParameter="75" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="100%" Command="{Binding ZoomToCommand}" CommandParameter="100" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="125%" Command="{Binding ZoomToCommand}" CommandParameter="125" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="150%" Command="{Binding ZoomToCommand}" CommandParameter="150" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="200%" Command="{Binding ZoomToCommand}" CommandParameter="200" Click="OnZoomMenuClick" />
+                    <Button Classes="menuRow" Content="300%" Command="{Binding ZoomToCommand}" CommandParameter="300" Click="OnZoomMenuClick" />
+                      <Border Height="1" Background="{DynamicResource FolioBorderBrush}" Margin="0,4" />
+                      <Button Classes="menuRow" Content="Fit width" Command="{Binding ZoomToCommand}" CommandParameter="width" Click="OnZoomMenuClick" />
+                      <Button Classes="menuRow" Content="Fit page" Command="{Binding ZoomToCommand}" CommandParameter="page" Click="OnZoomMenuClick" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <Button Classes="statusButton" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in (Ctrl+=)">
+                <Path Classes="statusGlyph" Data="M2,6 H10 M6,2 V10" />
+              </Button>
             </StackPanel>
-          </StackPanel>
+          </Border>
+          <!-- This page's rotation, turned in 90° steps. -->
+          <Border Classes="statusGroup" IsVisible="{Binding HasDocument}">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="statusButton" Command="{Binding RotateThisPageLeftCommand}" ToolTip.Tip="Turn this page left 90°">
+                <Path Classes="statusGlyph" Data="{StaticResource Icon.RotateLeft}" Width="11" Height="11" Stretch="Uniform" />
+              </Button>
+              <TextBlock Text="{Binding PageRotationText}" MinWidth="30" TextAlignment="Center" VerticalAlignment="Center"
+                         ToolTip.Tip="How far this page is turned" />
+              <Button Classes="statusButton" Command="{Binding RotateThisPageRightCommand}" ToolTip.Tip="Turn this page right 90°">
+                <Path Classes="statusGlyph" Data="{StaticResource Icon.RotateRight}" Width="11" Height="11" Stretch="Uniform" />
+              </Button>
+            </StackPanel>
+          </Border>
           <TextBlock Text="{Binding PageSizeText}" />
           <TextBlock Text="{Binding SignatureStatusText}" />
           <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource FolioAccentTextBrush}" />

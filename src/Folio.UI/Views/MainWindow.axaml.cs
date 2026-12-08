@@ -44,17 +44,17 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainWindowViewModel vm && vm.ApplyZoomEntryCommand.CanExecute(null)) vm.ApplyZoomEntryCommand.Execute(null);
         };
-        AngleBox.GotFocus += (_, _) => AngleBox.SelectAll();
 
-        // Status bar: zoom applies like the ribbon box; the rotation applies only on Enter (it may redraw the
-        // page), so leaving it just shows the page's angle again.
-        StatusZoomBox.GotFocus += (_, _) => StatusZoomBox.SelectAll();
-        StatusZoomBox.LostFocus += (_, _) =>
+        // Status bar zoom menu: the typed box applies on Enter and closes the menu.
+        ZoomMenuBox.GotFocus += (_, _) => ZoomMenuBox.SelectAll();
+        ZoomMenuBox.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (DataContext is MainWindowViewModel vm && vm.ApplyZoomEntryCommand.CanExecute(null)) vm.ApplyZoomEntryCommand.Execute(null);
-        };
-        StatusAngleBox.GotFocus += (_, _) => StatusAngleBox.SelectAll();
-        StatusAngleBox.LostFocus += (_, _) => (DataContext as MainWindowViewModel)?.RefreshRotationEntry();
+            if (e.Key != Key.Enter || DataContext is not MainWindowViewModel vm) return;
+            e.Handled = true;
+            if (vm.ApplyZoomEntryCommand.CanExecute(null)) vm.ApplyZoomEntryCommand.Execute(null);
+            ZoomMenuButton.Flyout?.Hide();
+        }, RoutingStrategies.Tunnel);
+        if (ZoomMenuButton.Flyout is { } zoomMenu) zoomMenu.Opened += (_, _) => Dispatcher.UIThread.Post(() => ZoomMenuBox.Focus());
 
         // Chat box: Enter sends, Shift+Enter starts a new line.
         ChatBox.AddHandler(KeyDownEvent, (_, e) =>
@@ -425,6 +425,8 @@ public partial class MainWindow : Window
     }, DispatcherPriority.Background);
 
     private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnZoomMenuClick(object? sender, RoutedEventArgs e) => ZoomMenuButton.Flyout?.Hide();
 
     // ---- Drag and drop, closing ----------------------------------------------------------------------------
 

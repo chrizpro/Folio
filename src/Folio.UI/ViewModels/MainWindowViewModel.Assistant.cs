@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Folio.Assistant;
+using Folio.Creation;
 using Folio.Services;
 
 namespace Folio.ViewModels;
@@ -202,12 +203,12 @@ public sealed partial class MainWindowViewModel
             {
                 var page = action.Int("page") ?? d.CurrentPageIndex + 1;
                 if (!ValidPage(page)) return BadPage(page);
-                var degrees = action.Number("degrees") ?? action.Number("angle");
-                if (degrees is null || degrees < -360 || degrees > 360) return "✗ rotate: give an angle from -360 to 360.";
+                var degrees = action.Number("degrees") ?? action.Number("angle") ?? 90;
+                if (degrees < -360 || degrees > 360 || !PageTilt.IsQuarterTurns(degrees, out var turns))
+                    return "✗ rotate: pages turn in 90° steps (90, 180, 270 or -90).";
                 d.SetSelection([]);
                 d.GoToPage(page - 1);
-                PageAngle = degrees.Value.ToString(System.Globalization.CultureInfo.CurrentCulture);
-                await RotateCurrentPageAsync();
+                RotateThisPage(turns);
                 return $"✓ {StatusMessage.Split(" — ")[0]}";
             }
             case "move":

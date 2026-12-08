@@ -67,14 +67,9 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
 ## Page tools
 
 - **Zoom box** (Home): type 150, 150%, 1.5x, `width` or `page` and press Enter.
-- **This page, degrees** (Organize): turns only the current page by any angle from -360 to 360 (clockwise).
-  Quarter turns are lossless; other angles redraw that page in the working copy, shrunk so no corner is cut off
-  (links and form fields on that page don't survive a tilt).
+- Status bar: **− 60% +** zooms; click the percentage for presets, Fit width/page, or to type any zoom.
+  **↺ 90° ↻** turns just the current page in 90° steps (lossless, saved with the document).
 - **Move up / down** glides the view after the moved page, so the reorder is visible even at high zoom.
-
-- The status bar's zoom and rotation can be typed into. Rotation sets the current page's angle (0–360);
-  90° steps stay lossless, other angles redraw the page from a kept original, so changing the angle again
-  (or back to 0°) never shrinks it further.
 
 ## Selecting text and reading aloud
 

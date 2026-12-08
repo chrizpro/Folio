@@ -64,11 +64,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>What's typed in the zoom box; applied by <see cref="ApplyZoomEntryCommand"/>.</summary>
     [ObservableProperty] private string _zoomEntry = "";
 
-    /// <summary>The current page's rotation as typed in the status bar; applied by <see cref="ApplyRotationEntryCommand"/>.</summary>
-    [ObservableProperty] private string _rotationEntry = "0°";
-
-    /// <summary>Degrees (-360 to 360, clockwise) for <see cref="RotateCurrentPageCommand"/>.</summary>
-    [ObservableProperty] private string _pageAngle = "90";
     [ObservableProperty] private bool _isBusy;
 
     // Create tab
@@ -160,7 +155,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(DocumentViewModel.CurrentPageIndex) or nameof(DocumentViewModel.Zoom)
-            or nameof(DocumentViewModel.CurrentRotation)
             or nameof(DocumentViewModel.IsModified) or nameof(DocumentViewModel.PageSizeText)
             or nameof(DocumentViewModel.FileName) or nameof(DocumentViewModel.SignatureStatus))
             RefreshDocumentState();
@@ -172,7 +166,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PageStatus));
         OnPropertyChanged(nameof(ZoomText));
         ZoomEntry = ZoomText;
-        RefreshRotationEntry();
+        OnPropertyChanged(nameof(PageRotationText));
         OnPropertyChanged(nameof(PageSizeText));
         OnPropertyChanged(nameof(SaveStateText));
         OnPropertyChanged(nameof(SignatureStatusText));
@@ -185,8 +179,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         FitPageCommand, NextPageCommand, PreviousPageCommand, FirstPageCommand, LastPageCommand, RotateLeftCommand,
         RotateRightCommand, DeletePagesCommand, MoveUpCommand, MoveDownCommand, ExtractPagesCommand, SplitCommand,
         FindCommand, InsertBlankPageCommand, InsertImagesCommand, InsertPdfCommand, AddPageNumbersCommand,
-        AddWatermarkCommand, PlaceSignatureCommand, SignInvisiblyCommand, ApplyZoomEntryCommand, RotateCurrentPageCommand,
-        ApplyRotationEntryCommand,
+        AddWatermarkCommand, PlaceSignatureCommand, SignInvisiblyCommand, ApplyZoomEntryCommand, RotateThisPageLeftCommand,
+        RotateThisPageRightCommand, ZoomToCommand,
     ];
 
     private bool CanUseDocument() => ActiveDocument is not null && !IsBusy;
@@ -337,89 +331,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ZoomEntry = ZoomText;
     }
 
-    /// <summary>Turns the page being read by <see cref="PageAngle"/> degrees clockwise (Organize tab).</summary>
+    /// <summary>How far the current page is turned (0°, 90°, 180° or 270°).</summary>
+    public string PageRotationText => $"{(ActiveDocument?.CurrentPage?.QuarterTurns ?? 0) * 90}°";
+
+    /// <summary>Turns just the current page a quarter turn (status bar), whatever is selected.</summary>
+    [RelayCommand(CanExecute = nameof(CanUseDocument))] private void RotateThisPageLeft() => RotateThisPage(-1);
+    [RelayCommand(CanExecute = nameof(CanUseDocument))] private void RotateThisPageRight() => RotateThisPage(1);
+
+    internal void RotateThisPage(int quarterTurns)
+    {
+        if (ActiveDocument is not { CurrentPage: not null } d) return;
+        d.RotateCurrentPage(quarterTurns);
+        StatusMessage = $"Page {d.CurrentPageIndex + 1} turned to {PageRotationText} — save to keep the change";
+    }
+
+    /// <summary>Applies a zoom picked from the status bar's zoom menu (a percentage, "width" or "page").</summary>
     [RelayCommand(CanExecute = nameof(CanUseDocument))]
-    private async Task RotateCurrentPageAsync()
+    private void ZoomTo(string? zoom)
     {
-        if (ActiveDocument is not { CurrentPage: { } page }) return;
-        if (!ZoomMath.TryParseAngle(PageAngle, out var degrees))
-        {
-            await _dialogs.ShowMessageAsync("Enter an angle", "Type an angle from -360 to 360 degrees, such as 90, 45 or -15. Positive turns clockwise.");
-            return;
-        }
-        if (!PageTilt.IsTilt(degrees)) { StatusMessage = "A full turn leaves the page as it is"; return; }
-        await SetCurrentPageRotationAsync(page.TotalRotation + degrees);
+        ZoomEntry = zoom ?? "";
+        ApplyZoomEntry();
     }
-
-    /// <summary>Sets the current page to the angle typed in the status bar.</summary>
-    [RelayCommand(CanExecute = nameof(CanUseDocument))]
-    private async Task ApplyRotationEntryAsync()
-    {
-        if (ActiveDocument is null) return;
-        if (!ZoomMath.TryParseAngle(RotationEntry, out var degrees))
-        {
-            StatusMessage = "Type an angle from -360 to 360, such as 90, 45 or -15";
-            RefreshRotationEntry();
-            return;
-        }
-        await SetCurrentPageRotationAsync(degrees);
-        RefreshRotationEntry();
-    }
-
-    internal void RefreshRotationEntry() => RotationEntry = FormatAngle(ActiveDocument?.CurrentRotation ?? 0);
-
-    /// <summary>
-    /// Turns the current page to <paramref name="target"/> degrees clockwise from how it first looked. Quarter turns
-    /// are lossless and instant. Any other angle redraws the page from its original (kept aside the first time), so
-    /// changing the angle again, or going back to 0°, never shrinks or blurs it further.
-    /// </summary>
-    internal async Task SetCurrentPageRotationAsync(double target)
-    {
-        if (ActiveDocument is not { CurrentPage: { } page } d) return;
-        target = PageTilt.Normalize(target);
-        var delta = target - page.TotalRotation;
-        if (!PageTilt.IsTilt(delta)) return;
-        var number = d.CurrentPageIndex + 1;
-        if (page.OriginPath is null && PageTilt.IsQuarterTurns(delta, out var turns))
-        {
-            d.RotateCurrentPage(turns);
-            StatusMessage = $"Page {number} is now at {FormatAngle(target)} — save to keep the change";
-            return;
-        }
-
-        var position = d.CurrentPageIndex;
-        var origin = page.OriginPath;
-        var originAngle = page.OriginAngle;
-        if (origin is null || !File.Exists(origin))
-        {
-            // Keep the page as it is now (without Folio's pending turns) as the original to draw from.
-            origin = NewWorkingPath();
-            var keep = new List<PageSource> { new PdfPageSource(d.WorkingPath, page.SourceIndex) };
-            await Task.Run(() => _services.Composer.Compose(keep, origin, new ComposeOptions()));
-            d.AdoptOriginFile(origin);
-            originAngle = page.BakedAngle;
-        }
-        var fromOrigin = PageTilt.Normalize(target - originAngle);
-        var source = PageTilt.IsQuarterTurns(fromOrigin, out var q)
-            ? new PdfPageSource(origin, 0, q)
-            : new PdfPageSource(origin, 0, 0, fromOrigin);
-        var pages = CurrentPages(d);
-        pages[position] = source;
-        var states = TurnStates(d, pages);
-        states[position] = new DocumentViewModel.PageTurnState(target, origin, originAngle);
-        await EditContentAsync(d, $"Turning page {number}…", pages, new ComposeOptions(), position,
-            $"Page {number} is now at {FormatAngle(target)}", states);
-    }
-
-    /// <summary>The rotation history each page of a rewrite carries over from the page it came from.</summary>
-    private static List<DocumentViewModel.PageTurnState> TurnStates(DocumentViewModel d, List<PageSource> pages) =>
-        pages.Select(p => p is PdfPageSource s && string.Equals(s.Path, d.WorkingPath, StringComparison.OrdinalIgnoreCase)
-                && d.PageForSource(s.PageIndex) is { } old
-            ? new DocumentViewModel.PageTurnState(old.BakedAngle + s.QuarterTurns * 90 + s.Degrees, old.OriginPath, old.OriginAngle)
-            : DocumentViewModel.PageTurnState.None).ToList();
-
-    private static string FormatAngle(double degrees) =>
-        $"{degrees.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)}°";
 
     [RelayCommand(CanExecute = nameof(CanUseDocument))] private void MoveUp() => ActiveDocument?.MovePages(-1);
     [RelayCommand(CanExecute = nameof(CanUseDocument))] private void MoveDown() => ActiveDocument?.MovePages(1);
@@ -590,9 +522,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Rewrites the working copy with new content; the saved file changes only on Save.</summary>
     private async Task EditContentAsync(DocumentViewModel d, string message, List<PageSource> pages, ComposeOptions options,
-        int goTo, string done, List<DocumentViewModel.PageTurnState>? turns = null)
+        int goTo, string done)
     {
-        turns ??= TurnStates(d, pages);
         if (!await ConfirmBreaksSignaturesAsync(d, "Changing the pages")) return;
         options = options with { Info = d.EditedInfo };
         await RunBusyAsync(message, async () =>
@@ -600,7 +531,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var working = NewWorkingPath();
             await Task.Run(() => _services.Composer.Compose(pages, working, options));
             var pdf = await Task.Run(() => _engine.Open(working));
-            d.ReplaceWorkingCopy(pdf, goTo, turns);
+            d.ReplaceWorkingCopy(pdf, goTo);
             StatusMessage = $"{done} — save to keep the change";
         });
     }

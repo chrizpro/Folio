@@ -56,18 +56,5 @@ public static class ZoomMath
         return true;
     }
 
-    /// <summary>Reads a typed angle in degrees, -360 to 360 ("45", "45°", "-90").</summary>
-    public static bool TryParseAngle(string? text, out double degrees)
-    {
-        degrees = 0;
-        var t = (text ?? "").Trim().TrimEnd('°').Trim();
-        if (!double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out var value)
-            && !double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value))
-            return false;
-        if (!double.IsFinite(value) || value < -360 || value > 360) return false;
-        degrees = value;
-        return true;
-    }
-
     public static string Format(double zoom) => $"{Math.Round(zoom * 100):0}%";
 }

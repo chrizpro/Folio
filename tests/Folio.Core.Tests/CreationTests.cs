@@ -148,19 +148,4 @@ public sealed class TypedZoomAndAngleTests
     [InlineData("0")]
     [InlineData("-50")]
     public void Zoom_rejects(string text) => Assert.False(Folio.Viewing.ZoomMath.TryParse(text, out _));
-
-    [Theory]
-    [InlineData("45", 45)]
-    [InlineData("-15°", -15)]
-    [InlineData("360", 360)]
-    public void Angle_parses(string text, double degrees)
-    {
-        Assert.True(Folio.Viewing.ZoomMath.TryParseAngle(text, out var d));
-        Assert.Equal(degrees, d);
-    }
-
-    [Theory]
-    [InlineData("361")]
-    [InlineData("x")]
-    public void Angle_rejects(string text) => Assert.False(Folio.Viewing.ZoomMath.TryParseAngle(text, out _));
 }

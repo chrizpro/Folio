@@ -123,33 +123,61 @@
   <Style Selector="TextBox.zoomBox:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
   </Style>
-  <!-- Editable values in the status bar (zoom, rotation): plain text until hovered or focused. -->
-  <Style Selector="TextBox.statusBox">
-    <Setter Property="MinHeight" Value="20" />
+  <!-- Status bar controls: small bordered groups of flat buttons, in the app's chrome colours. -->
+  <Style Selector="Border.statusGroup">
     <Setter Property="Height" Value="20" />
-    <Setter Property="Padding" Value="4,0" />
-    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Button.statusButton">
+    <Setter Property="Height" Value="18" />
+    <Setter Property="MinWidth" Value="22" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
-    <Setter Property="TextAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="{DynamicResource FolioTextMutedBrush}" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Cursor" Value="Ibeam" />
   </Style>
-  <Style Selector="TextBox.statusBox:pointerover /template/ Border#PART_BorderElement">
+  <Style Selector="Button.statusButton.value">
+    <Setter Property="Padding" Value="7,0,6,0" />
+    <Setter Property="MinWidth" Value="58" />
+  </Style>
+  <Style Selector="Button.statusButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FolioBorderStrongBrush}" />
-  </Style>
-  <Style Selector="TextBox.statusBox:focus">
     <Setter Property="Foreground" Value="{DynamicResource FolioTextBrush}" />
   </Style>
-  <Style Selector="TextBox.statusBox:focus /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource FolioWindowBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource FolioAccentBrush}" />
+  <Style Selector="Button.statusButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioBorderStrongBrush}" />
+  </Style>
+  <Style Selector="Button.statusButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Path.statusGlyph">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="StrokeThickness" Value="1.4" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.menuRow">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+  <Style Selector="Button.menuRow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioHoverBrush}" />
   </Style>
   <!-- Title bar -->
   <Style Selector="Button.titleButton">

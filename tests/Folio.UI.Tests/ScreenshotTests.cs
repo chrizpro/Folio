@@ -140,12 +140,15 @@ public sealed class ScreenshotTests
         window.FindControl<Avalonia.Controls.Button>("SettingsButton")!.Flyout!.Hide();
 
         vm.IsOrganizeTab = true;
-        vm.PageAngle = "15";
-        await vm.RotateCurrentPageCommand.ExecuteAsync(null);
+        vm.RotateThisPageRightCommand.Execute(null);
         vm.ActiveDocument!.FitPage();
         vm.ZoomEntry = "60%";
         vm.ApplyZoomEntryCommand.Execute(null);
-        await Shot("11-organize-angle.png");
+        await Shot("11-organize-turned.png");
+        var zoomMenu = window.FindControl<Avalonia.Controls.Button>("ZoomMenuButton")!;
+        zoomMenu.Flyout!.ShowAt(zoomMenu);
+        await Shot("15-zoom-menu.png");
+        zoomMenu.Flyout!.Hide();
 
         // View tab (voice and speed slider) with outline sections picked for reading.
         vm.IsViewTab = true;

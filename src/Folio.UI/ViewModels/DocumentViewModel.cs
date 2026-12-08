@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Folio.Creation;
 using Folio.Documents;
 using Folio.Organize;
 using Folio.Threading;
@@ -191,39 +190,20 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     {
         FilePath = pdf.FilePath;
         _hasPendingContent = false;
-        // The saved pages keep their rotation history (turns are now part of the content).
-        var turns = Pages.Select(p => new PageTurnState(p.BakedAngle + p.QuarterTurns * 90, p.OriginPath, p.OriginAngle)).ToList();
-        Swap(pdf, ownsWorkingFile: false, turns: turns);
+        Swap(pdf, ownsWorkingFile: false);
     }
 
     /// <summary>
     /// Swaps in a new working copy that holds unsaved content (inserted pages, stamps). The saved file is untouched
     /// until Save. <paramref name="goTo"/> is the position to show afterwards, or -1 to stay put.
     /// </summary>
-    public void ReplaceWorkingCopy(IPdfDocument pdf, int goTo = -1, IReadOnlyList<PageTurnState>? turns = null)
+    public void ReplaceWorkingCopy(IPdfDocument pdf, int goTo = -1)
     {
         _hasPendingContent = true;
-        Swap(pdf, ownsWorkingFile: true, goTo, turns);
+        Swap(pdf, ownsWorkingFile: true, goTo);
     }
 
-    /// <summary>What a page carries across a rewrite: the angle drawn into it, and its original for redrawing.</summary>
-    public sealed record PageTurnState(double BakedAngle, string? OriginPath, double OriginAngle)
-    {
-        public static readonly PageTurnState None = new(0, null, 0);
-    }
-
-    /// <summary>The page now showing source page <paramref name="sourceIndex"/>, if any.</summary>
-    public PageViewModel? PageForSource(int sourceIndex) => Pages.FirstOrDefault(p => p.SourceIndex == sourceIndex);
-
-    private readonly List<string> _originFiles = [];
-
-    /// <summary>Takes ownership of a page-original file (deleted when the document closes).</summary>
-    public void AdoptOriginFile(string path) => _originFiles.Add(path);
-
-    /// <summary>How far Folio has turned the current page, in [0, 360).</summary>
-    public double CurrentRotation => CurrentPage?.TotalRotation ?? 0;
-
-    private void Swap(IPdfDocument pdf, bool ownsWorkingFile, int goTo = -1, IReadOnlyList<PageTurnState>? turns = null)
+    private void Swap(IPdfDocument pdf, bool ownsWorkingFile, int goTo = -1)
     {
         var position = goTo >= 0 ? goTo : CurrentPageIndex;
         var old = _pdf;
@@ -233,17 +213,7 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         old.Dispose();
         if (oldOwned && !string.Equals(old.FilePath, pdf.FilePath, StringComparison.OrdinalIgnoreCase)) DeleteQuietly(old.FilePath);
         Load();
-        if (turns is not null && turns.Count == Pages.Count)
-        {
-            for (var i = 0; i < Pages.Count; i++)
-            {
-                Pages[i].BakedAngle = PageTilt.Normalize(turns[i].BakedAngle);
-                Pages[i].OriginPath = turns[i].OriginPath;
-                Pages[i].OriginAngle = turns[i].OriginAngle;
-            }
-        }
         GoToPage(Math.Min(position, Pages.Count - 1));
-        OnPropertyChanged(nameof(CurrentRotation));
     }
 
     private static void DeleteQuietly(string path)
@@ -820,7 +790,6 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         Relayout();
         RequestScroll(_layout.OffsetFor(positions[0]));
         PlanChanged();
-        OnPropertyChanged(nameof(CurrentRotation));
     }
 
     /// <summary>Removes the target pages. Returns false (and does nothing) if that would remove every page.</summary>
@@ -976,6 +945,5 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
         _searchCts?.Cancel();
         _pdf.Dispose();
         if (_ownsWorkingFile) DeleteQuietly(_pdf.FilePath);
-        foreach (var origin in _originFiles) DeleteQuietly(origin);
     }
 }
