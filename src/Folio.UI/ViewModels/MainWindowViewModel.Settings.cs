@@ -93,6 +93,7 @@ public sealed partial class MainWindowViewModel
         CodexUseUserConfig = _settings.CodexUseUserConfig;
         LoadSpeechSettings(_settings);
         _loadingSettings = false;
+        RefreshRecentFiles();
         ApplyCodexSettings();
         ThemeService.ApplyAccent(_settings.AccentColor);
         ThemeService.ApplyTheme(AppTheme);

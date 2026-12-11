@@ -32,6 +32,9 @@ public sealed record FolioSettings
     /// <summary>Read-aloud speed, -10 (slow) to 10 (fast).</summary>
     public int SpeechRate { get; init; }
 
+    /// <summary>Files opened or saved lately, newest first (see <see cref="Settings.RecentFiles"/>).</summary>
+    public IReadOnlyList<string> RecentFiles { get; init; } = [];
+
     public static IReadOnlyList<(string Name, string Hex)> AccentPresets { get; } =
     [
         ("Teal", DefaultAccent), ("Blue", "#4F8DFF"), ("Violet", "#A78BFA"), ("Green", "#34D399"),
@@ -71,7 +74,11 @@ public sealed class SettingsStore(string path)
         {
             if (!File.Exists(Path)) return new FolioSettings();
             var settings = JsonSerializer.Deserialize<FolioSettings>(File.ReadAllText(Path), Json) ?? new FolioSettings();
-            return settings with { AccentColor = AccentColors.Normalize(settings.AccentColor) ?? FolioSettings.DefaultAccent };
+            return settings with
+            {
+                AccentColor = AccentColors.Normalize(settings.AccentColor) ?? FolioSettings.DefaultAccent,
+                RecentFiles = Settings.RecentFiles.Clean(settings.RecentFiles),
+            };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {

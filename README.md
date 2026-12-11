@@ -34,6 +34,8 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
 - PDFium is not thread-safe: every call holds `PdfiumEngine.Sync`, and page renders go through one
   `SerialWorkQueue` thread, newest request first, so the page on screen wins while scrolling.
 - Files are loaded into memory, so they are never locked and Save can overwrite them in place.
+- The last 10 files opened or saved are listed under **File → Open recent** (Alt+F, R, then 1–9) and on the
+  start screen, and kept in `%APPDATA%\Folio\settings.json`. A file that has gone missing is dropped when picked.
 - Page edits (rotate, move, delete) are a `PagePlan` until Save; saving writes the plan with PDFsharp
   (atomically, via a temp file) and reopens the result.
 - The viewer is a plain `StackPanel` of pages whose positions `PageStackLayout` computes exactly, so

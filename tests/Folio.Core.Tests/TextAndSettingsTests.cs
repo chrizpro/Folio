@@ -160,3 +160,48 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("Light", store.Load().Theme);
     }
 }
+
+public sealed class RecentFilesTests
+{
+    private static string P(string name) => Path.GetFullPath(Path.Combine(Path.GetTempPath(), name));
+
+    [Fact]
+    public void Newest_goes_first_without_repeats_and_the_list_is_capped()
+    {
+        IReadOnlyList<string> list = [];
+        for (var i = 0; i < 12; i++) list = RecentFiles.Add(list, P($"f{i}.pdf"));
+        Assert.Equal(RecentFiles.Max, list.Count);
+        Assert.Equal(P("f11.pdf"), list[0]);
+        Assert.DoesNotContain(P("f0.pdf"), list);
+
+        list = RecentFiles.Add(list, P("F5.PDF"));
+        Assert.Equal(P("F5.PDF"), list[0]);
+        Assert.Single(list, p => string.Equals(p, P("f5.pdf"), StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(RecentFiles.Max, list.Count);
+
+        list = RecentFiles.Remove(list, P("f5.pdf"));
+        Assert.DoesNotContain(list, p => string.Equals(p, P("f5.pdf"), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Junk_from_the_settings_file_is_cleaned()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "folio-recent-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new SettingsStore(Path.Combine(dir, "settings.json"));
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(store.Path, """{"recentFiles":["C:\\a.pdf","", "c:\\A.pdf", "C:\\b.pdf"]}""");
+            Assert.Equal(["C:\\a.pdf", "C:\\b.pdf"], store.Load().RecentFiles);
+            File.WriteAllText(store.Path, """{"recentFiles":null}""");
+            Assert.Empty(store.Load().RecentFiles);
+
+            Assert.True(store.Save(new FolioSettings { RecentFiles = ["C:\\x.pdf"] }));
+            Assert.Equal(["C:\\x.pdf"], store.Load().RecentFiles);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
+    }
+}

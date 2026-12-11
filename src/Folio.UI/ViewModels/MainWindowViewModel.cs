@@ -247,6 +247,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void AddDocument(DocumentViewModel document)
     {
         document.CloseRequested += d => CloseCommand.Execute(d);
+        TrackRecent(document);
         Documents.Add(document);
         ActiveDocument = document;
     }
