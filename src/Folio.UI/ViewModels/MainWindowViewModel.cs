@@ -913,6 +913,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             StatusMessage = "";
             await _dialogs.ShowMessageAsync("Something went wrong", e.Message);
         }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Anything else (a PDF library or signing failure) is reported rather than closing the app and losing work.
+            StatusMessage = "";
+            await _dialogs.ShowMessageAsync("Something went wrong", $"{e.Message} ({e.GetType().Name})");
+        }
         finally
         {
             IsBusy = false;

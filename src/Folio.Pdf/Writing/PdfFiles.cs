@@ -2,6 +2,7 @@ using Folio.Documents;
 using Folio.Organize;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 
 namespace Folio.Pdf.Writing;
@@ -28,7 +29,7 @@ internal static class PdfFiles
 
         try
         {
-            return PdfReader.Open(new MemoryStream(bytes, writable: false), PdfDocumentOpenMode.Import);
+            return DropDanglingReferences(PdfReader.Open(new MemoryStream(bytes, writable: false), PdfDocumentOpenMode.Import));
         }
         catch (Exception first) when (first is not PdfWriteException)
         {
@@ -37,7 +38,7 @@ internal static class PdfFiles
             {
                 try
                 {
-                    return PdfReader.Open(new MemoryStream(repaired, writable: false), PdfDocumentOpenMode.Import);
+                    return DropDanglingReferences(PdfReader.Open(new MemoryStream(repaired, writable: false), PdfDocumentOpenMode.Import));
                 }
                 catch (Exception)
                 {
@@ -46,6 +47,43 @@ internal static class PdfFiles
             }
             throw new PdfWriteException($"Couldn't read \"{Path.GetFileName(path)}\" for editing: {first.Message}", first);
         }
+    }
+
+    /// <summary>
+    /// Removes references to objects the file doesn't contain ("1134 0 R" with no object 1134). Viewers read them
+    /// as null, as the PDF spec says, but PDFsharp's page import throws on them — so treat them as null here too.
+    /// </summary>
+    internal static PdfDocument DropDanglingReferences(PdfDocument document)
+    {
+        var seen = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        foreach (var obj in document.Internals.GetAllObjects()) Clean(obj);
+        Clean(document.Internals.Catalog);
+        return document;
+
+        void Clean(PdfItem? item)
+        {
+            if (item is PdfReference { Value: var target }) item = target;
+            if (item is not PdfObject obj || !seen.Add(obj)) return;
+            if (obj is PdfDictionary dictionary)
+            {
+                foreach (var key in dictionary.Elements.Keys.ToList())
+                {
+                    if (Dangling(dictionary.Elements[key])) dictionary.Elements.Remove(key);
+                    else Clean(dictionary.Elements[key]);
+                }
+            }
+            else if (obj is PdfArray array)
+            {
+                for (var i = 0; i < array.Elements.Count; i++)
+                {
+                    if (Dangling(array.Elements[i])) array.Elements[i] = PdfNull.Value;
+                    else Clean(array.Elements[i]);
+                }
+            }
+        }
+
+        bool Dangling(PdfItem? item) =>
+            item is PdfReference reference && (reference.Value is null || document.Internals.GetObject(reference.ObjectID) is null);
     }
 
     public static void CopyInfo(PdfDocument from, PdfDocument to)
