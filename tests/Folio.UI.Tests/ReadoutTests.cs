@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -189,6 +190,71 @@ public sealed class ReadoutTests : IDisposable
         d.SetSelection([d.Pages[0], d.Pages[2]]);
         await _vm.ReadAloudCommand.ExecuteAsync(null);
         Assert.Equal(["A.", "C."], _speech.Spoken);
+    }
+
+    private void Choose(ReadScope scope) => _vm.SelectedReadScope = _vm.ReadScopes.First(o => o.Scope == scope);
+
+    [AvaloniaFact]
+    public async Task Choosing_selected_pages_reads_them_even_one_and_ignores_the_text_selection()
+    {
+        var d = await OpenAsync("A.", "B.", "C.");
+        var (x, y) = At(d, 0, 0);
+        d.SelectUnitAt(0, x, y, paragraph: true, add: false);
+        d.SetSelection([d.Pages[1]]);
+        Choose(ReadScope.Pages);
+        Assert.True(_vm.IsPagesPanel);
+        await _vm.ReadAloudCommand.ExecuteAsync(null);
+        Assert.Equal(["B."], _speech.Spoken);
+        Assert.Contains("page 2", _vm.StatusMessage);
+        Assert.Equal("Pages", _settings.Load().ReadScope);
+    }
+
+    [AvaloniaFact]
+    public async Task Choosing_outline_sections_reads_picks_with_any_panel_open_and_asks_when_none_are_picked()
+    {
+        var d = await OpenAsync("Intro.", "Chapter one.", "Chapter two.");
+        d.Outline.Add(new OutlineNodeViewModel(new Documents.OutlineItem("Intro", 0, [])));
+        d.Outline.Add(new OutlineNodeViewModel(new Documents.OutlineItem("One", 1, [])));
+        d.Outline.Add(new OutlineNodeViewModel(new Documents.OutlineItem("Two", 2, [])));
+
+        Choose(ReadScope.Sections);
+        Assert.True(_vm.IsOutlinePanel);
+        await _vm.ReadAloudCommand.ExecuteAsync(null);
+        Assert.Empty(_speech.Spoken);
+        Assert.Contains(_dialogs.Messages, m => m.StartsWith("Pick outline sections"));
+
+        _vm.IsPagesPanel = true;
+        d.SetOutlinePicks([d.Outline[2]]);
+        await _vm.ReadAloudCommand.ExecuteAsync(null);
+        Assert.Equal(["Chapter two."], _speech.Spoken);
+    }
+
+    [AvaloniaFact]
+    public async Task Choosing_from_this_page_ignores_selections_and_the_choice_is_remembered()
+    {
+        var d = await OpenAsync("A.", "B.", "C.");
+        d.SetSelection([d.Pages[0], d.Pages[2]]);
+        d.GoToPage(1);
+        Choose(ReadScope.FromHere);
+        await _vm.ReadAloudCommand.ExecuteAsync(null);
+        Assert.Equal(["B.", "C."], _speech.Spoken);
+
+        using var vm = new MainWindowViewModel(FolioServices.CreateDefault() with { Speech = _speech, Settings = _settings }, _dialogs);
+        Assert.Equal(ReadScope.FromHere, vm.ReadScope);
+    }
+
+    [AvaloniaFact]
+    public async Task Status_bar_buttons_switch_the_reading_mode()
+    {
+        await OpenAsync("A.", "B.", "C.");
+        var book = _window.FindControl<Avalonia.Controls.Button>("StatusBook")!;
+        Assert.True(_window.FindControl<Avalonia.Controls.Border>("StatusModeGroup")!.IsEffectivelyVisible);
+        Assert.Contains("selected", _window.FindControl<Avalonia.Controls.Button>("StatusContinuous")!.Classes);
+        book.Command!.Execute(book.CommandParameter);
+        await Settle();
+        Assert.Equal(Viewing.ReadingMode.Book, _vm.ReadingMode);
+        Assert.Contains("selected", book.Classes);
+        Assert.DoesNotContain("selected", _window.FindControl<Avalonia.Controls.Button>("StatusContinuous")!.Classes);
     }
 
     [AvaloniaFact]

@@ -32,6 +32,9 @@ public sealed record FolioSettings
     /// <summary>Read-aloud speed, -10 (slow) to 10 (fast).</summary>
     public int SpeechRate { get; init; }
 
+    /// <summary>What Read aloud reads: Auto, FromHere, Pages or Sections (see Folio.Speech.ReadScope).</summary>
+    public string ReadScope { get; init; } = "Auto";
+
     /// <summary>Files opened or saved lately, newest first (see <see cref="Settings.RecentFiles"/>).</summary>
     public IReadOnlyList<string> RecentFiles { get; init; } = [];
 

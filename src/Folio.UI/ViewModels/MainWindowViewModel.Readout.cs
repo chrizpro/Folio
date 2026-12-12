@@ -11,9 +11,35 @@ namespace Folio.ViewModels;
 /// Read aloud: speaks the selected text (Ctrl-click to gather passages from anywhere), the selected pages, or from
 /// the current page on, with an offline Windows voice. The sentence being read is highlighted and kept in view.
 /// </summary>
+/// <summary>A choice in the "Read" box beside Read aloud.</summary>
+public sealed record ReadScopeOption(ReadScope Scope, string Name, string Hint);
+
 public sealed partial class MainWindowViewModel
 {
     private CancellationTokenSource? _readCts;
+
+    public IReadOnlyList<ReadScopeOption> ReadScopes { get; } =
+    [
+        new(ReadScope.Auto, "What's selected", "Selected text, else picked outline sections or pages, else from this page on"),
+        new(ReadScope.FromHere, "From this page", "From the current page to the end"),
+        new(ReadScope.Pages, "Selected pages", "The pages selected in the Pages panel (Ctrl- or Shift-click thumbnails)"),
+        new(ReadScope.Sections, "Outline sections", "The sections picked in the Outline panel (Ctrl- or Shift-click entries)"),
+    ];
+
+    /// <summary>What Read aloud reads; saved with the settings.</summary>
+    [ObservableProperty] private ReadScopeOption? _selectedReadScope;
+
+    public ReadScope ReadScope => SelectedReadScope?.Scope ?? ReadScope.Auto;
+
+    partial void OnSelectedReadScopeChanged(ReadScopeOption? value)
+    {
+        if (value is null) return;
+        UpdateSettings(s => s with { ReadScope = value.Scope.ToString() });
+        if (_loadingSettings) return;
+        // Show the panel the choice reads from, so picking is one step away.
+        if (value.Scope == ReadScope.Sections && ActiveDocument is { HasOutline: true }) ShowPanel(SidePanel.Outline);
+        else if (value.Scope == ReadScope.Pages) ShowPanel(SidePanel.Pages);
+    }
 
     public ObservableCollection<string> Voices { get; } = [];
 
@@ -41,6 +67,8 @@ public sealed partial class MainWindowViewModel
         foreach (var v in _services.Speech.Voices) Voices.Add(v);
         SelectedVoice = Voices.Contains(settings.Voice) ? settings.Voice : Voices.FirstOrDefault() ?? "";
         SpeechRate = Math.Clamp(settings.SpeechRate, -10, 10);
+        var scope = Enum.TryParse<ReadScope>(settings.ReadScope, true, out var r) ? r : ReadScope.Auto;
+        SelectedReadScope = ReadScopes.First(o => o.Scope == scope);
     }
 
     partial void OnSelectedVoiceChanged(string value) => UpdateSettings(s => s with { Voice = value });
@@ -50,37 +78,54 @@ public sealed partial class MainWindowViewModel
     internal sealed record ReadPiece(int Position, TextSpan? Span, string Text);
 
     /// <summary>
-    /// What "Read aloud" will read, in order: the text selection if there is one, else the pages selected in the
-    /// page strip (two or more), else the current page to the end.
+    /// What "Read aloud" will read, in order, for the chosen <see cref="ReadScope"/>. "What's selected" takes the text
+    /// selection if there is one, else the outline sections picked (Outline panel open), else the pages selected in
+    /// the page strip (two or more), else the current page to the end.
     /// </summary>
     internal (string What, List<ReadPiece> Pieces) PlanReading(DocumentViewModel d)
     {
         var pieces = new List<ReadPiece>();
-        string what;
-        var spans = d.SelectedSpanPositions();
-        if (spans.Count > 0)
+        string? what = ReadScope switch
         {
-            foreach (var (position, span) in spans) AddPieces(d, position, span.Start, span.End, pieces);
-            var passages = d.SelectedPassages().Count;
-            what = passages == 1 ? "the selected text" : $"{passages} selected passages";
-        }
-        else if (IsOutlinePanel && d.OutlinePickPositions() is { Count: > 0 } sections)
-        {
-            foreach (var p in sections) AddPieces(d, p, 0, int.MaxValue, pieces);
-            what = d.OutlinePicks.Count == 1 ? $"“{d.OutlinePicks[0].Title}”" : $"{d.OutlinePicks.Count} outline sections";
-        }
-        else if (d.SelectedPages.Count > 1)
-        {
-            var positions = d.TargetPositions();
-            foreach (var p in positions) AddPieces(d, p, 0, int.MaxValue, pieces);
-            what = $"pages {Assistant.DocumentExcerpt.Ranges(positions.Select(p => p + 1))}";
-        }
-        else
+            ReadScope.FromHere => null,
+            ReadScope.Pages => PlanPages(d, pieces, minimum: 1),
+            ReadScope.Sections => PlanSections(d, pieces),
+            _ => PlanSelectedText(d, pieces)
+                 ?? (IsOutlinePanel ? PlanSections(d, pieces) : null)
+                 ?? PlanPages(d, pieces, minimum: 2),
+        };
+        if (what is null && ReadScope != ReadScope.Sections)
         {
             for (var p = d.CurrentPageIndex; p < d.Pages.Count; p++) AddPieces(d, p, 0, int.MaxValue, pieces);
             what = d.CurrentPageIndex == 0 ? "the document" : $"from page {d.CurrentPageIndex + 1}";
         }
-        return (what, pieces);
+        return (what ?? "", pieces);
+    }
+
+    private static string? PlanSelectedText(DocumentViewModel d, List<ReadPiece> pieces)
+    {
+        var spans = d.SelectedSpanPositions();
+        if (spans.Count == 0) return null;
+        foreach (var (position, span) in spans) AddPieces(d, position, span.Start, span.End, pieces);
+        var passages = d.SelectedPassages().Count;
+        return passages == 1 ? "the selected text" : $"{passages} selected passages";
+    }
+
+    private static string? PlanSections(DocumentViewModel d, List<ReadPiece> pieces)
+    {
+        if (d.OutlinePickPositions() is not { Count: > 0 } sections) return null;
+        foreach (var p in sections) AddPieces(d, p, 0, int.MaxValue, pieces);
+        return d.OutlinePicks.Count == 1 ? $"“{d.OutlinePicks[0].Title}”" : $"{d.OutlinePicks.Count} outline sections";
+    }
+
+    /// <summary>The selected pages (the current page when none are and <paramref name="minimum"/> is 1).</summary>
+    private static string? PlanPages(DocumentViewModel d, List<ReadPiece> pieces, int minimum)
+    {
+        if (d.SelectedPages.Count < minimum && minimum > 1) return null;
+        var positions = d.TargetPositions();
+        if (positions.Count == 0) return null;
+        foreach (var p in positions) AddPieces(d, p, 0, int.MaxValue, pieces);
+        return positions.Count == 1 ? $"page {positions[0] + 1}" : $"pages {Assistant.DocumentExcerpt.Ranges(positions.Select(p => p + 1))}";
     }
 
     private static void AddPieces(DocumentViewModel d, int position, int start, int end, List<ReadPiece> pieces)
@@ -108,6 +153,15 @@ public sealed partial class MainWindowViewModel
             return;
         }
         var (what, pieces) = PlanReading(d);
+        if (ReadScope == ReadScope.Sections && d.OutlinePicks.Count == 0)
+        {
+            if (d.HasOutline) ShowPanel(SidePanel.Outline);
+            await _dialogs.ShowMessageAsync("Pick outline sections",
+                d.HasOutline
+                    ? "Click a section in the Outline panel (Ctrl- or Shift-click for several), then choose Read aloud again."
+                    : "This document has no outline. Choose \"Selected pages\" to pick pages instead.");
+            return;
+        }
         if (pieces.Count == 0)
         {
             await _dialogs.ShowMessageAsync("No text to read",

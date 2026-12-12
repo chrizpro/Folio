@@ -78,10 +78,10 @@ public sealed partial class PageRowViewModel(IReadOnlyList<PageViewModel> pages)
 {
     public IReadOnlyList<PageViewModel> Pages { get; } = pages;
 
-    /// <summary>Empty space before the first page (a book's cover sits where a right-hand page goes).</summary>
+    /// <summary>Empty space after the page (an odd last page in book mode keeps the right-hand slot empty).</summary>
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
-    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(LeadingMargin))]
-    private double _leadingSpace;
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(RowMargin))]
+    private double _trailingSpace;
 
-    public Avalonia.Thickness LeadingMargin => new(LeadingSpace, 0, 0, 0);
+    public Avalonia.Thickness RowMargin => new(0, 0, TrailingSpace, 0);
 }

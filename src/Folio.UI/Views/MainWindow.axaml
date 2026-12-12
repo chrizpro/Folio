@@ -88,6 +88,17 @@
                     <TextBlock Classes="panelTitle" Text="Read aloud" />
                     <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding SpeechUnavailableText}" IsVisible="{Binding !CanSpeak}" />
                     <DockPanel IsVisible="{Binding CanSpeak}">
+                      <TextBlock Classes="caption" Text="Read" Width="52" VerticalAlignment="Center" />
+                      <ComboBox x:Name="SettingsReadScopeBox" Classes="compact" HorizontalAlignment="Stretch" ItemsSource="{Binding ReadScopes}" SelectedItem="{Binding SelectedReadScope}"
+                                ToolTip.Tip="{Binding SelectedReadScope.Hint, FallbackValue=''}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ReadScopeOption">
+                            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Hint}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </DockPanel>
+                    <DockPanel IsVisible="{Binding CanSpeak}">
                       <TextBlock Classes="caption" Text="Voice" Width="52" VerticalAlignment="Center" />
                       <ComboBox Classes="compact" ItemsSource="{Binding Voices}" SelectedItem="{Binding SelectedVoice}" HorizontalAlignment="Stretch" />
                     </DockPanel>
@@ -257,7 +268,7 @@
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.Search}" Label="Find" Command="{Binding FindCommand}" ToolTip.Tip="Find text (Ctrl+F)" />
             <c:ToolButton Icon="{StaticResource Icon.Speaker}" Label="Read aloud" Command="{Binding ReadAloudCommand}"
-                          ToolTip.Tip="Read the selected text (Ctrl-click passages on any page), the selected pages, or from this page on (Ctrl+Shift+R)" />
+                          ToolTip.Tip="Read aloud (Ctrl+Shift+R). Choose what to read in the View tab: what's selected, from this page, selected pages, or outline sections" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.Highlight}" Label="Highlight" Command="{Binding HighlightCommand}"
                           ToolTip.Tip="Highlight the selected text (Ctrl+H)" />
@@ -367,7 +378,7 @@
             <c:ToolButton Icon="{StaticResource Icon.ModeContinuous}" Label="Continuous" Classes.selected="{Binding IsContinuousMode}"
                           Command="{Binding SetReadingModeCommand}" CommandParameter="Continuous" ToolTip.Tip="One long column of pages" />
             <c:ToolButton Icon="{StaticResource Icon.ModeBook}" Label="Book" Classes.selected="{Binding IsBookMode}"
-                          Command="{Binding SetReadingModeCommand}" CommandParameter="Book" ToolTip.Tip="Two pages side by side, cover on its own" />
+                          Command="{Binding SetReadingModeCommand}" CommandParameter="Book" ToolTip.Tip="Two pages side by side" />
             <c:ToolButton Icon="{StaticResource Icon.ModePage}" Label="Page" Classes.selected="{Binding IsPageMode}"
                           Command="{Binding SetReadingModeCommand}" CommandParameter="Page" ToolTip.Tip="One page at a time; scroll past its edge to turn the page" />
             <Border Classes="ribbonRule" />
@@ -381,6 +392,17 @@
             <c:ToolButton Icon="{StaticResource Icon.Speaker}" Label="Read aloud" Command="{Binding ReadAloudCommand}" ToolTip.Tip="Ctrl+Shift+R" />
             <c:ToolButton Icon="{StaticResource Icon.Pause}" Label="{Binding PauseLabel}" Command="{Binding PauseReadingCommand}" />
             <c:ToolButton Icon="{StaticResource Icon.Stop}" Label="Stop" Command="{Binding StopReadingCommand}" />
+            <StackPanel VerticalAlignment="Center" Spacing="5" Margin="6,0,0,0" IsVisible="{Binding CanSpeak}">
+              <TextBlock Classes="caption" Text="Read" />
+              <ComboBox x:Name="ReadScopeBox" Classes="compact" Width="150" ItemsSource="{Binding ReadScopes}" SelectedItem="{Binding SelectedReadScope}"
+                        ToolTip.Tip="{Binding SelectedReadScope.Hint, FallbackValue=''}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ReadScopeOption">
+                    <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Hint}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
             <StackPanel VerticalAlignment="Center" Spacing="5" Margin="6,0" IsVisible="{Binding CanSpeak}">
               <TextBlock Classes="caption" Text="Voice and speed" />
               <StackPanel Orientation="Horizontal" Spacing="8">
@@ -398,6 +420,23 @@
     <!-- Status bar -->
     <Border DockPanel.Dock="Bottom" Height="26" Background="{DynamicResource FolioChromeBrush}">
       <DockPanel Margin="12,0">
+        <!-- Reading mode: continuous, book spreads, page by page. -->
+        <Border x:Name="StatusModeGroup" DockPanel.Dock="Right" Classes="statusGroup" Margin="14,0,0,0" IsVisible="{Binding HasDocument}">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="StatusContinuous" Classes="statusButton mode" Classes.selected="{Binding IsContinuousMode}"
+                    Command="{Binding SetReadingModeCommand}" CommandParameter="Continuous" ToolTip.Tip="Continuous: one long column of pages">
+              <Path Classes="statusGlyph modeGlyph" Data="{StaticResource Icon.ModeContinuous}" />
+            </Button>
+            <Button x:Name="StatusBook" Classes="statusButton mode" Classes.selected="{Binding IsBookMode}"
+                    Command="{Binding SetReadingModeCommand}" CommandParameter="Book" ToolTip.Tip="Book: two pages side by side">
+              <Path Classes="statusGlyph modeGlyph" Data="{StaticResource Icon.ModeBook}" />
+            </Button>
+            <Button x:Name="StatusPage" Classes="statusButton mode" Classes.selected="{Binding IsPageMode}"
+                    Command="{Binding SetReadingModeCommand}" CommandParameter="Page" ToolTip.Tip="Page by page: one page at a time">
+              <Path Classes="statusGlyph modeGlyph" Data="{StaticResource Icon.ModePage}" />
+            </Button>
+          </StackPanel>
+        </Border>
         <TextBlock DockPanel.Dock="Right" Text="{Binding SaveStateText}" VerticalAlignment="Center" FontSize="11.5"
                    Foreground="{DynamicResource FolioSuccessBrush}" />
         <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
@@ -492,7 +531,7 @@
               <TextBlock Classes="panelTitle" Text="Pages" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock DockPanel.Dock="Bottom" Classes="caption" Margin="14,6,14,10" TextWrapping="Wrap"
-                       Text="Ctrl- or Shift-click to select several pages for the Organize tools." IsVisible="{Binding HasDocument}" />
+                       Text="Ctrl- or Shift-click to select several pages for the Organize tools or Read aloud." IsVisible="{Binding HasDocument}" />
             <ListBox x:Name="ThumbList" Classes="flat thumbs" ItemsSource="{Binding ActiveDocument.Pages}" SelectionMode="Multiple">
               <ListBox.KeyBindings>
                 <KeyBinding Gesture="Delete" Command="{Binding DeletePagesCommand}" />
@@ -740,7 +779,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PageRowViewModel">
-                  <ItemsControl ItemsSource="{Binding Pages}" Margin="{Binding LeadingMargin}" HorizontalAlignment="Center">
+                  <ItemsControl ItemsSource="{Binding Pages}" Margin="{Binding RowMargin}" HorizontalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" Spacing="6" />

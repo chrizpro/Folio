@@ -131,19 +131,20 @@ public sealed class PageToolsTests : IDisposable
         _vm.SetReadingModeCommand.Execute("Book");
         await Settle();
         Assert.Equal(Viewing.ReadingMode.Book, ReadingModeOf(d));
-        Assert.Equal([1, 2, 2], d.Rows.Select(r => r.Pages.Count));
-        Assert.True(d.Rows[0].LeadingSpace > 0);                       // the cover sits on the right
-        // Pages 2 and 3 really are drawn side by side.
+        Assert.Equal([2, 2, 1], d.Rows.Select(r => r.Pages.Count));
+        Assert.Equal([0, 0, d.Pages[4].DisplayWidth + DocumentViewModel.SpreadGap], d.Rows.Select(r => r.TrailingSpace));
+        // Pages 1 and 2 really are drawn side by side, and the odd last page lines up under the left-hand pages.
         var views = _window.FindControl<ItemsControl>("PageList")!.GetVisualDescendants().OfType<Controls.PageView>().ToList();
         Avalonia.Point At(PageViewModel p) => Avalonia.VisualExtensions.TranslatePoint(views.First(v => v.Page == p), new Avalonia.Point(0, 0), _window)!.Value;
-        Assert.Equal(At(d.Pages[1]).Y, At(d.Pages[2]).Y, 1);
-        Assert.True(At(d.Pages[2]).X > At(d.Pages[1]).X);
+        Assert.Equal(At(d.Pages[0]).Y, At(d.Pages[1]).Y, 1);
+        Assert.True(At(d.Pages[1]).X > At(d.Pages[0]).X);
+        Assert.Equal(At(d.Pages[0]).X, At(d.Pages[4]).X, 1);
         d.NextPage();
-        Assert.Equal(1, d.CurrentPageIndex);
+        Assert.Equal(2, d.CurrentPageIndex);
         d.NextPage();
-        Assert.Equal(3, d.CurrentPageIndex);
+        Assert.Equal(4, d.CurrentPageIndex);
         await Settle();
-        Assert.Equal("Pages 4–5 of 5", _vm.PageStatus);
+        Assert.Equal("Page 5 of 5", _vm.PageStatus);
 
         _vm.SetReadingModeCommand.Execute("Page");
         await Settle();
@@ -169,6 +170,20 @@ public sealed class PageToolsTests : IDisposable
         await Settle();
         Assert.False(d.WheelInPageMode(1));
         Assert.Equal(DocumentViewModel.PageSpacing, PageSpacingOf(d));
+    }
+
+    [AvaloniaFact]
+    public async Task Book_mode_centres_a_one_page_document()
+    {
+        var d = await OpenAsync("Only");
+        _vm.SetReadingModeCommand.Execute("Book");
+        await Settle();
+        Assert.Equal(0, Assert.Single(d.Rows).TrailingSpace);
+        var scroller = _window.FindControl<ScrollViewer>("PageScroller")!;
+        var view = _window.FindControl<ItemsControl>("PageList")!.GetVisualDescendants().OfType<Controls.PageView>().Single();
+        var left = Avalonia.VisualExtensions.TranslatePoint(view, new Avalonia.Point(0, 0), scroller)!.Value.X;
+        var right = scroller.Viewport.Width - left - view.Bounds.Width;
+        Assert.Equal(left, right, 2);
     }
 
     private static Viewing.ReadingMode ReadingModeOf(DocumentViewModel d) => d.ReadingMode;

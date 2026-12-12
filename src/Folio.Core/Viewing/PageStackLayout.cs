@@ -6,7 +6,7 @@ public enum ReadingMode
     /// <summary>One column of pages, scrolled freely.</summary>
     Continuous,
 
-    /// <summary>Two pages side by side like an open book; the first page (the cover) sits alone on the right.</summary>
+    /// <summary>Two pages side by side: pages 1–2, 3–4, …; an odd last page sits on the left, a lone page is centred.</summary>
     Book,
 
     /// <summary>One page at a time; scrolling past its edge turns to the next.</summary>
@@ -50,7 +50,7 @@ public sealed class PageStackLayout
         ExtentHeight = _rows.Count == 0 ? 2 * padding : y - spacing + padding;
     }
 
-    /// <summary>The pages of each row, in order: pairs in book mode (after a lone cover), else one page each.</summary>
+    /// <summary>The pages of each row, in order: pairs in book mode (1–2, 3–4, …, the last maybe alone), else one page each.</summary>
     public static IReadOnlyList<IReadOnlyList<int>> RowsFor(int pageCount, ReadingMode mode)
     {
         var rows = new List<IReadOnlyList<int>>();
@@ -59,8 +59,7 @@ public sealed class PageStackLayout
             for (var i = 0; i < pageCount; i++) rows.Add([i]);
             return rows;
         }
-        if (pageCount > 0) rows.Add([0]);
-        for (var i = 1; i < pageCount; i += 2) rows.Add(i + 1 < pageCount ? [i, i + 1] : [i]);
+        for (var i = 0; i < pageCount; i += 2) rows.Add(i + 1 < pageCount ? [i, i + 1] : [i]);
         return rows;
     }
 

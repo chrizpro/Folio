@@ -5,10 +5,11 @@ namespace Folio.CoreTests;
 public sealed class ReadingModeTests
 {
     [Fact]
-    public void Book_rows_put_the_cover_alone_then_pairs()
+    public void Book_rows_pair_pages_from_the_first_and_leave_an_odd_last_page_alone()
     {
-        var rows = PageStackLayout.RowsFor(6, ReadingMode.Book);
-        Assert.Equal([[0], [1, 2], [3, 4], [5]], rows.Select(r => r.ToArray()));
+        Assert.Equal([[0, 1], [2, 3], [4, 5]], PageStackLayout.RowsFor(6, ReadingMode.Book).Select(r => r.ToArray()));
+        Assert.Equal([[0, 1], [2, 3], [4]], PageStackLayout.RowsFor(5, ReadingMode.Book).Select(r => r.ToArray()));
+        Assert.Equal([[0]], PageStackLayout.RowsFor(1, ReadingMode.Book).Select(r => r.ToArray()));
         Assert.Equal(7, PageStackLayout.RowsFor(7, ReadingMode.Continuous).Count);
         Assert.Empty(PageStackLayout.RowsFor(0, ReadingMode.Book));
     }
@@ -17,15 +18,15 @@ public sealed class ReadingModeTests
     public void Book_layout_shares_a_row_top_and_steps_by_spread()
     {
         var layout = new PageStackLayout([100, 100, 120, 100, 100], 24, 16, ReadingMode.Book);
-        Assert.Equal(layout.TopOf(1), layout.TopOf(2));
-        Assert.Equal(24 + 100 + 16, layout.TopOf(1));
-        Assert.Equal(24 + 100 + 16 + 120 + 16, layout.TopOf(3));     // the taller page sets the row height
-        Assert.Equal(3, layout.StepRow(1, 1));
-        Assert.Equal(3, layout.StepRow(2, 1));
-        Assert.Equal(1, layout.StepRow(4, -1));
-        Assert.Equal(0, layout.StepRow(0, -1));
-        Assert.Equal(1, layout.CurrentPage(layout.TopOf(2) - 12, 100)); // the spread reports its left page
-        Assert.Equal((1, 4), layout.VisibleRange(layout.TopOf(1), 200));
+        Assert.Equal(layout.TopOf(2), layout.TopOf(3));
+        Assert.Equal(24 + 100 + 16, layout.TopOf(2));
+        Assert.Equal(24 + 100 + 16 + 120 + 16, layout.TopOf(4));     // the taller page sets the row height
+        Assert.Equal(2, layout.StepRow(0, 1));
+        Assert.Equal(4, layout.StepRow(3, 1));
+        Assert.Equal(2, layout.StepRow(4, -1));
+        Assert.Equal(0, layout.StepRow(1, -1));
+        Assert.Equal(2, layout.CurrentPage(layout.TopOf(3) - 12, 100)); // the spread reports its left page
+        Assert.Equal((2, 4), layout.VisibleRange(layout.TopOf(2), 200));
     }
 
     [Fact]

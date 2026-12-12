@@ -158,6 +158,19 @@
   <Style Selector="Button.statusButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <!-- Reading-mode buttons: equal widths, and the glyph only as wide as its shape so the button centres it
+       (a fixed square box would pin narrow shapes to its left edge). -->
+  <Style Selector="Button.statusButton.mode">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- The reading mode in force. -->
+  <Style Selector="Button.statusButton.mode.selected">
+    <Setter Property="Foreground" Value="{DynamicResource FolioAccentInkBrush}" />
+  </Style>
+  <Style Selector="Button.statusButton.mode.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FolioAccentSoftBrush}" />
+  </Style>
   <Style Selector="Path.statusGlyph">
     <Setter Property="Width" Value="12" />
     <Setter Property="Height" Value="12" />
@@ -166,6 +179,12 @@
     <Setter Property="StrokeJoin" Value="Round" />
     <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.statusGlyph.modeGlyph">
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.menuRow">
     <Setter Property="HorizontalAlignment" Value="Stretch" />

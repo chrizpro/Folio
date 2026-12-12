@@ -90,6 +90,9 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
 - Speech uses the Windows voices installed on the PC (SAPI): offline, no AI. Pick the voice and speed in
   settings (gear in the title bar) or on the View tab.
 - In the **Outline** panel, Ctrl- or Shift-click chapters or sections, then **Read aloud** to hear just the pages they cover.
+- The **Read** box (View tab, and settings) chooses what Read aloud reads: **What's selected** (the above),
+  **From this page**, **Selected pages** (even one; Ctrl/Shift-click thumbnails) or **Outline sections** (picks
+  count whichever panel is open). Choosing pages or sections opens that panel. The choice is remembered.
 
 ## Notes and highlights
 
@@ -100,10 +103,11 @@ dotnet test tests/Folio.UI.Tests --filter FullyQualifiedName~Screenshot
 - Notes are standard PDF highlight and text annotations, so Acrobat, Edge and other readers show them. They're
   saved with **Save**; page edits carry them along. Saving into a signed file breaks its signatures (you're asked).
 
-## Reading modes (View tab)
+## Reading modes (View tab and status bar)
 
-- **Continuous** scrolls through every page. **Book** shows two pages side by side (the cover alone, like a
-  printed book). **Page** shows one page at a time: scroll past the page's end and it turns to the next.
+- **Continuous** scrolls through every page. **Book** shows two pages side by side (1–2, 3–4, …; an odd last
+  page sits on the left, and a one-page document is centred). **Page** shows one page at a time: scroll past the page's end and it turns to the next.
+- The same three buttons sit in the bottom-right corner of the status bar.
 
 ## Settings
 

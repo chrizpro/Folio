@@ -81,3 +81,19 @@ public sealed class NoSpeechEngine(string reason = "Read aloud needs Windows spe
     public void Resume() { }
     public void Dispose() { }
 }
+
+/// <summary>What Read aloud reads.</summary>
+public enum ReadScope
+{
+    /// <summary>Whatever is selected: text, else outline sections (Outline panel open), else 2+ pages, else from the current page.</summary>
+    Auto,
+
+    /// <summary>From the current page to the end.</summary>
+    FromHere,
+
+    /// <summary>The pages selected in the page strip (the current page if none are).</summary>
+    Pages,
+
+    /// <summary>The sections picked in the Outline panel.</summary>
+    Sections,
+}

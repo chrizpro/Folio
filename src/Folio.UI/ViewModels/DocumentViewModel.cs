@@ -413,9 +413,10 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
             Rows.Clear();
             foreach (var row in _layout.Rows) Rows.Add(new PageRowViewModel(row.Select(i => Pages[i]).ToList()));
         }
-        // A book's cover sits on the right, where a right-hand page goes.
+        // An odd last page in book mode sits on the left, under the left-hand pages: it keeps an empty right-hand
+        // slot beside it. A document of one page has no spreads, so its page is simply centred.
         foreach (var row in Rows)
-            row.LeadingSpace = ReadingMode == ReadingMode.Book && row.Pages.Count == 1 && row.Pages[0] == Pages.FirstOrDefault()
+            row.TrailingSpace = ReadingMode == ReadingMode.Book && row.Pages.Count == 1 && Pages.Count > 1
                 ? row.Pages[0].DisplayWidth + SpreadGap : 0;
     }
 
