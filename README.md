@@ -1,7 +1,11 @@
 # Folio
 
 A lightweight PDF workbench for Windows, macOS and Linux, built with C# and Avalonia 11: view, search and
-organize PDFs. The look follows mockup B ("Workbench"): dark chrome, a ribbon of command tabs, a left rail
+organize PDFs.
+
+**User guide: <https://chrizpro.github.io/Folio/>** (source in [`docs/`](docs), built with VitePress).
+
+The look follows mockup B ("Workbench"): dark chrome, a ribbon of command tabs, a left rail
 with Pages / Outline / Search, a document inspector on the right.
 
 ## Layout

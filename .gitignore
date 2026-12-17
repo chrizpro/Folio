@@ -4,3 +4,8 @@ obj/
 .idea/
 *.user
 artifacts/
+
+# Docs site (VitePress)
+node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
