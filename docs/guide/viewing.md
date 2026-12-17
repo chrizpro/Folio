@@ -80,6 +80,22 @@ Want more room for the page? Use the **View** menu or tab:
 **1** to **9**. The start screen shows the same list. If a file has been moved or deleted, Folio removes it from
 the list when you pick it.
 
+## Printing
+
+Press **Ctrl+P**, click **Print** on the Home tab, or choose **File → Print…** to open the Print dialog.
+
+![The Print dialog](/screenshots/print.png)
+
+- **Printer**: lists the printers installed on Windows, with your default printer pre-selected and its current status shown underneath.
+- **Pages**: print **All** pages, the **Current page**, the **Selected pages** from the Pages panel, or a **Custom** range such as `1-3, 5, 8-`.
+- **Copies & Collate**: choose how many copies to print and whether multi-page copies should be collated (`1, 2, 3, 1, 2, 3`).
+- **Color**: print in **Color** or **Black & white** (grayscale).
+- **Scaling**: **Fit to page** scales pages to fill the printable area, **Shrink oversized pages** leaves smaller pages at 100%, and **Actual size (100%)** prints without scaling.
+- **Orientation**: **Auto** matches each page's own portrait or landscape layout (useful for mixed-orientation documents), or force **Portrait** or **Landscape**.
+- **Two-sided**: available when the selected printer supports automatic duplex (**Flip on long edge** or **Flip on short edge**).
+
+Printing uses the pages in their current order and rotation, even if you haven't saved your edits yet.
+
 ## Document details
 
 The **Document** panel on the right shows the title, author, subject and keywords. You can edit these; they're

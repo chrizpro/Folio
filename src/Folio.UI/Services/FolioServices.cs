@@ -29,6 +29,9 @@ public sealed record FolioServices(
     public ISignatureFields SignatureFields { get; init; } = new PdfSharpSignatureFields();
 
 #pragma warning disable CA1416 // CreateForPlatform checks the OS itself and falls back off Windows.
+    /// <summary>Prints documents through the system's printers.</summary>
+    public Printing.IPrintService Printer { get; init; } = WindowsPrintService.CreateForPlatform();
+
     public static FolioServices CreateDefault() => new(
         new PdfiumEngine(), new PdfSharpWriter(), new PdfSharpComposer(), new PdfSharpSigner(), new SystemCertificateStore(),
         new CodexCliAssistant(), SapiSpeechEngine.CreateForPlatform());

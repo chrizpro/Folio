@@ -8,6 +8,7 @@
 | **Ctrl+N** | New blank PDF |
 | **Ctrl+S** | Save |
 | **Ctrl+Shift+S** | Save as |
+| **Ctrl+P** | Print |
 | **Ctrl+W** | Close the current tab |
 | **Alt+F, R, 1–9** | Open a recent file |
 

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Folio.Creation;
 using Folio.Documents;
 using Folio.Organize;
+using Folio.Printing;
 using Folio.Services;
 using Folio.Signing;
 using Folio.Threading;
@@ -190,7 +191,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private IEnumerable<IRelayCommand> DocumentCommands =>
     [
-        SaveCommand, SaveAsCommand, CloseCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand, FitWidthCommand,
+        SaveCommand, SaveAsCommand, PrintCommand, CloseCommand, ZoomInCommand, ZoomOutCommand, ActualSizeCommand, FitWidthCommand,
         FitPageCommand, NextPageCommand, PreviousPageCommand, FirstPageCommand, LastPageCommand, RotateLeftCommand,
         RotateRightCommand, DeletePagesCommand, MoveUpCommand, MoveDownCommand, ExtractPagesCommand, SplitCommand,
         FindCommand, InsertBlankPageCommand, InsertImagesCommand, InsertPdfCommand, AddPageNumbersCommand,
@@ -285,6 +286,69 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (ActiveDocument is not { } d) return;
         var path = await _dialogs.PickSaveFileAsync("Save as", d.FileName);
         if (path is not null) await SaveToAsync(d, path);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseDocument))]
+    private async Task PrintAsync()
+    {
+        if (ActiveDocument is not { } d) return;
+        if (!_services.Printer.IsAvailable)
+        {
+            await _dialogs.ShowMessageAsync("Can't print", _services.Printer.UnavailableReason);
+            return;
+        }
+
+        IReadOnlyList<PrinterInfo> printers;
+        try
+        {
+            printers = await Task.Run(() => _services.Printer.GetPrinters());
+        }
+        catch (Exception e)
+        {
+            await _dialogs.ShowMessageAsync("Couldn't list printers", e.Message);
+            return;
+        }
+
+        if (printers.Count == 0)
+        {
+            await _dialogs.ShowMessageAsync("No printers found", "Install or connect a printer in Windows Settings → Bluetooth & devices → Printers & scanners.");
+            return;
+        }
+
+        var selectedPositions = d.SelectedPages.Select(p => d.Pages.IndexOf(p)).Where(i => i >= 0).Order().ToList();
+        var context = new PrintDialogContext(d.FileName, d.Pages.Count, d.CurrentPageIndex, selectedPositions, printers);
+        var options = await _dialogs.ShowPrintDialogAsync(context);
+        if (options is null) return;
+
+        var request = d.BuildPrintRequest(options);
+        if (request.Pages.Count == 0) return;
+
+        var totalPages = request.Pages.Count * Math.Clamp(options.Copies, 1, 999);
+        var printing = true;
+        var progress = new Progress<PrintProgress>(p =>
+        {
+            if (printing) StatusMessage = $"Printing page {p.CurrentPage} of {p.TotalPages}…";
+        });
+
+        await RunBusyAsync($"Printing to {options.PrinterName}…", async () =>
+        {
+            try
+            {
+                await _services.Printer.PrintAsync(request, progress);
+                printing = false;
+                var pageWord = totalPages == 1 ? "page" : "pages";
+                StatusMessage = $"Sent {totalPages} {pageWord} to {options.PrinterName}";
+            }
+            catch (OperationCanceledException)
+            {
+                printing = false;
+                StatusMessage = "Printing cancelled";
+            }
+            finally
+            {
+                printing = false;
+            }
+        });
     }
 
     /// <summary>Writes the document's current pages to <paramref name="path"/> and continues editing that file.</summary>
@@ -908,7 +972,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             await work();
         }
-        catch (Exception e) when (e is PdfWriteException or PdfOpenException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is PdfWriteException or PdfOpenException or PrintException or IOException or UnauthorizedAccessException)
         {
             StatusMessage = "";
             await _dialogs.ShowMessageAsync("Something went wrong", e.Message);

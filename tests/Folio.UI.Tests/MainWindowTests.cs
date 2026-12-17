@@ -9,6 +9,7 @@ using Folio.Pdf.Pdfium;
 using Folio.Pdf.Writing;
 using Folio.PdfTests;
 using Folio.Pdf.Signing;
+using Folio.Printing;
 using Folio.Services;
 using Folio.Signing;
 using Folio.ViewModels;
@@ -36,6 +37,8 @@ public sealed class FakeDialogs : IDialogService
     public List<string> Messages { get; } = [];
 
     public Queue<string?> PromptAnswers { get; } = new();
+    public Queue<PrintOptions?> PrintAnswers { get; } = new();
+    public List<PrintDialogContext> PrintContexts { get; } = [];
     public List<string> OpenTitles { get; } = [];
 
     public Task<IReadOnlyList<string>> PickFilesAsync(string title, FileKind kind, bool allowMultiple)
@@ -46,6 +49,12 @@ public sealed class FakeDialogs : IDialogService
 
     public Task<string?> PromptAsync(string title, string message, string initial = "", bool isPassword = false) =>
         Task.FromResult(PromptAnswers.Count > 0 ? PromptAnswers.Dequeue() : null);
+
+    public Task<PrintOptions?> ShowPrintDialogAsync(PrintDialogContext context)
+    {
+        PrintContexts.Add(context);
+        return Task.FromResult(PrintAnswers.Count > 0 ? PrintAnswers.Dequeue() : null);
+    }
 
     public Task<string?> PickSaveFileAsync(string title, string suggestedName) =>
         Task.FromResult(SaveAnswers.Count > 0 ? SaveAnswers.Dequeue() : null);

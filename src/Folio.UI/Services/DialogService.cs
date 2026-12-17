@@ -2,6 +2,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Folio.Printing;
+using Folio.ViewModels;
+using Folio.Views;
 
 namespace Folio.Services;
 
@@ -26,6 +29,9 @@ public interface IDialogService
 
     /// <summary>Asks for one line of text (masked when <paramref name="isPassword"/>); null when cancelled.</summary>
     Task<string?> PromptAsync(string title, string message, string initial = "", bool isPassword = false);
+
+    /// <summary>Shows the Print dialog and returns the chosen options, or null when cancelled.</summary>
+    Task<PrintOptions?> ShowPrintDialogAsync(PrintDialogContext context);
 }
 
 public sealed class DialogService(Func<TopLevel?> topLevel) : IDialogService
@@ -140,6 +146,13 @@ public sealed class DialogService(Func<TopLevel?> topLevel) : IDialogService
         };
         await dialog.ShowDialog(owner);
         return result;
+    }
+
+    public async Task<PrintOptions?> ShowPrintDialogAsync(PrintDialogContext context)
+    {
+        if (topLevel() is not Window owner) return null;
+        var dialog = new PrintDialog(new PrintDialogViewModel(context));
+        return await dialog.ShowDialog<PrintOptions?>(owner);
     }
 
     private static Window NewDialog(string title) => new()

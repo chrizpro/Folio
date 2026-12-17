@@ -27,6 +27,7 @@
     <KeyBinding Gesture="Ctrl+M" Command="{Binding AddNoteCommand}" />
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding PrintCommand}" />
     <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+Add" Command="{Binding ZoomInCommand}" />
@@ -162,6 +163,9 @@
           <Separator />
           <MenuItem Header="_Save" Command="{Binding SaveCommand}" InputGesture="Ctrl+S" />
           <MenuItem Header="Save _as…" Command="{Binding SaveAsCommand}" InputGesture="Ctrl+Shift+S" />
+          <Separator />
+          <MenuItem Header="_Print…" Command="{Binding PrintCommand}" InputGesture="Ctrl+P" />
+          <Separator />
           <MenuItem Header="_Close" Command="{Binding CloseCommand}" InputGesture="Ctrl+W" />
           <Separator />
           <MenuItem Header="E_xit" Click="OnExitClick" />
@@ -250,6 +254,7 @@
             <c:ToolButton Icon="{StaticResource Icon.Open}" Label="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Open a PDF (Ctrl+O)" />
             <c:ToolButton Icon="{StaticResource Icon.Save}" Label="Save" Command="{Binding SaveCommand}" ToolTip.Tip="Save page changes (Ctrl+S)" />
             <c:ToolButton Icon="{StaticResource Icon.SaveAs}" Label="Save as" Command="{Binding SaveAsCommand}" ToolTip.Tip="Save a copy (Ctrl+Shift+S)" />
+            <c:ToolButton Icon="{StaticResource Icon.Print}" Label="Print" Command="{Binding PrintCommand}" ToolTip.Tip="Print the document (Ctrl+P)" />
             <Border Classes="ribbonRule" />
             <c:ToolButton Icon="{StaticResource Icon.ZoomOut}" Label="Zoom out" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Ctrl+−" />
             <TextBox x:Name="ZoomBox" Classes="zoomBox" Text="{Binding ZoomEntry}" Width="64" VerticalAlignment="Center"

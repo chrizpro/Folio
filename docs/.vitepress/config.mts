@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 // Published at https://chrizpro.github.io/Folio/ by .github/workflows/docs.yml.
 export default defineConfig({
   title: 'Folio',
-  description: 'A lightweight PDF workbench: view, organize, create, annotate, read aloud and sign PDFs.',
+  description: 'A lightweight PDF workbench: view, print, organize, create, annotate, read aloud and sign PDFs.',
   base: '/Folio/',
   lang: 'en-US',
   cleanUrls: true,

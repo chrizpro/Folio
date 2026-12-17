@@ -162,5 +162,5 @@ PDFium write a clean copy in memory and edits that instead; the file on disk is 
 - Search highlights assume pages without their own /Rotate.
 - Password-protected files report an error instead of asking for the password.
 - PDFiumCore ships natives for win-x64/x86, linux-x64 and osx-x64 only (no Apple Silicon/ARM yet).
-- Not yet built: annotations, form filling, printing, recent files, OCR for scanned pages.
+- Not yet built: form filling, OCR for scanned pages.
 - Text selection and highlights assume pages without their own /Rotate (same as search).

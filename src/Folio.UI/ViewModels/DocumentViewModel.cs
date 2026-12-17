@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Folio.Documents;
 using Folio.Organize;
+using Folio.Printing;
 using Folio.Threading;
 using Folio.Viewing;
 
@@ -176,6 +177,17 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public PageViewModel? CurrentPage => CurrentPageIndex >= 0 && CurrentPageIndex < Pages.Count ? Pages[CurrentPageIndex] : null;
 
     public PagePlan Plan => PagePlan.From(Pages.Select(p => new PlannedPage(p.SourceIndex, p.QuarterTurns)));
+
+    /// <summary>Builds a print request for the chosen page positions in their current order and rotation.</summary>
+    public PrintRequest BuildPrintRequest(PrintOptions options)
+    {
+        var specs = options.PagePositions
+            .Where(i => i >= 0 && i < Pages.Count)
+            .Select(i => Pages[i])
+            .Select(p => new PrintPageSpec(p.SourceIndex, p.QuarterTurns, p.DisplaySizePoints))
+            .ToList();
+        return new PrintRequest(FileName, _pdf, specs, options);
+    }
 
     [RelayCommand]
     private void RequestClose() => CloseRequested?.Invoke(this);

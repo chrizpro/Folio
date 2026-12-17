@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Folio
   text: A lightweight PDF workbench
-  tagline: View, organize, create, annotate, read aloud and sign PDFs. Free, open source, and it works offline.
+  tagline: View, print, organize, create, annotate, read aloud and sign PDFs. Free, open source, and it works offline.
   image:
     src: /logo.png
     alt: Folio

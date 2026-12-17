@@ -6,6 +6,7 @@ using Folio.Assistant;
 using Folio.Documents;
 using Folio.Pdf.Signing;
 using Folio.PdfTests;
+using Folio.Printing;
 using Folio.Services;
 using Folio.Settings;
 using Folio.ViewModels;
@@ -30,7 +31,7 @@ public sealed class DocsScreenshotTests
         throw new FileNotFoundException("Could not find the repository root (Folio.slnx).");
     }
 
-    private static async Task Shot(MainWindow window, string name)
+    private static async Task Shot(Window window, string name)
     {
         for (var i = 0; i < 60; i++)
         {
@@ -212,6 +213,22 @@ public sealed class DocsScreenshotTests
         zoomMenu.Flyout!.ShowAt(zoomMenu);
         await Shot(window, "zoom-menu.png");
         zoomMenu.Flyout!.Hide();
+
+        // Print dialog.
+        var printContext = new PrintDialogContext(
+            "Q3 Board Report.pdf",
+            PageCount: 7,
+            CurrentPageIndex: 1,
+            SelectedPositions: [1, 2],
+            Printers:
+            [
+                new("Office LaserJet", IsDefault: true, SupportsDuplex: true, IsOffline: false, Status: "Ready"),
+                new("Microsoft Print to PDF", IsDefault: false, SupportsDuplex: false, IsOffline: false, Status: "Ready"),
+            ]);
+        var printDialog = new PrintDialog(new PrintDialogViewModel(printContext));
+        printDialog.Show();
+        await Shot(printDialog, "print.png");
+        printDialog.Close();
 
         window.Close();
     }

@@ -7,13 +7,13 @@ Folio is young. These are the gaps we know about:
 - **Saving drops the outline** (bookmarks) of a document.
 - **Password-protected PDFs** show an error instead of asking for the password.
 - **No OCR**: scanned pages without a text layer can't be searched, selected, read aloud or used by the assistant.
-- **No printing** yet, and **no form filling** (forms are kept intact, but you can't type into fields yet).
+- **No form filling** yet (forms are kept intact, but you can't type into fields yet).
 - **Pages with their own rotation**: search highlights and text selection may be offset on pages that are stored
   rotated in the file.
 - **Signing**: no incremental "sign again", so signing a file that's already signed invalidates the earlier
   signatures (Folio warns you). No timestamp server or long-term validation data.
 - **Platforms**: the installer is Windows-only. macOS and Linux builds work from source, but there is no Apple
-  Silicon or ARM build yet, reading aloud is Windows-only, and smart cards are found through the Windows
+  Silicon or ARM build yet, printing and reading aloud are Windows-only, and smart cards are found through the Windows
   certificate store (use a `.pfx` file elsewhere).
 
 ## FAQ

@@ -26,7 +26,7 @@ If the Releases page is empty, you can [build Folio from source](/reference/buil
 
 Folio is built with a cross-platform toolkit and runs on macOS (Intel) and Linux (x64) when
 [built from source](/reference/building). There is no installer for them yet, and a few features are Windows-only:
-reading aloud (it uses Windows voices) and finding smart-card certificates (use a `.pfx` file instead).
+printing, reading aloud (it uses Windows voices) and finding smart-card certificates (use a `.pfx` file instead).
 
 ## The Folio window
 
@@ -38,7 +38,7 @@ From top to bottom:
 - **Menu bar**: File, View, Document, Sign and Help. Every command is in a menu, so you can also reach them with
   the keyboard: press **Alt** and the underlined letter.
 - **Ribbon**: five tabs of buttons.
-  - **Home**: open and save, zoom, previous and next page, find, read aloud, highlight, note, and the assistant.
+  - **Home**: open, save and print, zoom, previous and next page, find, read aloud, highlight, note, and the assistant.
   - **Create**: new PDFs from pictures, text or a blank page; insert pages, page numbers and watermarks.
   - **Organize**: rotate, move, delete and extract pages; combine and split files.
   - **Sign**: choose a certificate, place a signature or a signature field, and check signatures.
