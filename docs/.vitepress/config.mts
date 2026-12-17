@@ -61,7 +61,8 @@ export default defineConfig({
     outline: { level: [2, 3] },
 
     footer: {
-      message: 'Folio is open source. Screenshots show the sample file that ships with the repository.',
+      message: 'Released under the MIT License. Screenshots show the sample file that ships with the repository.',
+      copyright: 'Copyright © 2026 chrizpro',
     },
   },
 })

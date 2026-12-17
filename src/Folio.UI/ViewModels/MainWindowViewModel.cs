@@ -392,8 +392,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private Task AboutAsync() => _dialogs.ShowMessageAsync("About Folio",
-        $"Folio {typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)} — create, view, organize and sign PDFs.\n\n" +
-        "Rendering by PDFium (BSD-3-Clause). Writing by PDFsharp (MIT).");
+        $"Folio {typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3)} — view, print, create, organize and sign PDFs.\n\n" +
+        "Licensed under the MIT License (© 2026 chrizpro).\n" +
+        "Rendering by PDFium (BSD-3-Clause). Writing by PDFsharp (MIT). UI by Avalonia (MIT). See THIRD-PARTY-NOTICES.md for all bundled libraries.");
 
     // ---- Organize ----------------------------------------------------------------------------------------
 

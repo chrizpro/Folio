@@ -9,8 +9,12 @@
     <RootNamespace>Folio</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Version>1.1.0</Version>
+    <Authors>chrizpro</Authors>
     <Company>Folio</Company>
-    <Copyright>© 2026 Folio</Copyright>
+    <Copyright>© 2026 chrizpro</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/chrizpro/Folio</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Description>Folio — view, print, organize, create, read aloud and sign PDFs.</Description>
   </PropertyGroup>
 </Project>

@@ -164,3 +164,7 @@ PDFium write a clean copy in memory and edits that instead; the file on disk is 
 - PDFiumCore ships natives for win-x64/x86, linux-x64 and osx-x64 only (no Apple Silicon/ARM yet).
 - Not yet built: form filling, OCR for scanned pages.
 - Text selection and highlights assume pages without their own /Rotate (same as search).
+
+## License
+
+Folio is released under the [MIT License](LICENSE). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the licenses of bundled libraries and fonts (including PDFium, PDFsharp, Avalonia, and Inter).

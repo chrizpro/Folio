@@ -14,6 +14,9 @@ AppName=Folio
 AppVersion={#AppVersion}
 AppVerName=Folio {#AppVersion}
 AppPublisher=Folio
+AppPublisherURL=https://chrizpro.github.io/Folio/
+AppSupportURL=https://github.com/chrizpro/Folio/issues
+LicenseFile=..\LICENSE
 DefaultDirName={autopf}\Folio
 DefaultGroupName=Folio
 DisableProgramGroupPage=yes
@@ -42,6 +45,8 @@ Name: "openwith"; Description: "Add Folio to ""Open with"" for PDF files"; Group
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Folio"; Filename: "{app}\Folio.exe"
